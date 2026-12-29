@@ -113,7 +113,7 @@ struct ContentView: View {
                     }.padding(32).frame(maxWidth: 1400)
                 }
                 HStack {
-                    Text("SEAGREEN 3.0.1").tracking(1.2)
+                    Text("SEAGREEN 3.1.0").tracking(1.2)
                     Spacer()
                     Text("On-device. No account. No telemetry.")
                 }.font(.system(size: 9, design: .monospaced)).foregroundStyle(Palette.muted).padding(.horizontal, 32).padding(.vertical, 12)

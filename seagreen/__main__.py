@@ -1,5 +1,6 @@
-"""Seagreen v3.0.0 — terminal entry point and local web launcher."""
+"""Seagreen — terminal entry point and local web launcher."""
 import argparse
+import json
 import shlex
 import sys
 import time
@@ -11,6 +12,7 @@ from rich.panel import Panel
 from rich.prompt import Confirm
 from rich.text import Text
 import psutil
+from . import __version__
 from .control import inspect_target, control_process
 from .monitor import Monitor
 
@@ -25,17 +27,28 @@ def process_table(sample, name='', pid=None):
         table.caption = 'Collecting the first sample… Run /list again in a moment.'
         return table
     for process in sample['processes']:
-        if name and name.lower() not in process['name'].lower():
+        label = process.get('app') or process['name']
+        if name and name.lower() not in (process['name'] + ' ' + label).lower():
             continue
         if pid is not None and process['pid'] != pid:
             continue
         cpu = '—' if process['cpu'] is None else f"{process['cpu']:.1f}%"
         io = '—' if process['readRate'] is None and process['writeRate'] is None else f"{((process['readRate'] or 0) + (process['writeRate'] or 0)) / 1024:.0f} KB/s"
-        table.add_row(str(process['pid']), Text(process['name']), cpu, f"{process['memory'] / 1024**2:.1f} MB", io)
+        table.add_row(str(process['pid']), Text(label), cpu, f"{process['memory'] / 1024**2:.1f} MB", io)
         if table.row_count >= 30:
             break
-    table.caption = '100% CPU = one logical core. Power is never inferred from CPU percentage.'
+    table.caption = '100% CPU = one logical core. Power is measured where supported and otherwise a labelled estimate in the dashboard.'
     return table
+
+
+def wait_for_sample(monitor, timeout=15.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        state = monitor.snapshot()
+        if state['sample'] and state['sample'].get('cpu') is not None:
+            return state['sample']
+        time.sleep(0.1)
+    return monitor.snapshot()['sample']
 
 
 def live_monitor(monitor, pid=None, seconds=None):
@@ -68,6 +81,28 @@ def terminate_prompt(pid, force=False):
         console.print('[dim]Cancelled. Nothing was changed.[/dim]')
 
 
+def print_run_summary(report):
+    table = Table(box=None, show_header=False, padding=(0, 2))
+    table.add_column(style='#4a8060', no_wrap=True)
+    table.add_column(justify='right')
+    exit_text = str(report['exitCode']) + (' (timed out)' if report.get('timedOut') else '')
+    table.add_row('Command', ' '.join(report['command']))
+    table.add_row('Exit code', exit_text)
+    table.add_row('Duration', f"{report['durationSeconds']:.2f} s")
+    table.add_row('CPU · % of all cores', f"{report['avgCpuPercent']:.1f}% avg · {report['peakCpuPercent']:.1f}% peak")
+    table.add_row('Memory', f"{report['avgMemoryMB']:.1f} MB avg · {report['peakMemoryMB']:.1f} MB peak")
+    if report['powerKeys']:
+        kinds = ', '.join(kind or 'unknown' for kind in report['powerKinds']) or 'source'
+        table.add_row('Energy · apportioned estimate', f"{report['energyWh']:.4f} Wh ({kinds})")
+    else:
+        table.add_row('Energy', 'No power reading available')
+    if report['carbonGrams'] is not None:
+        table.add_row('Carbon · estimate', f"{report['carbonGrams']:.4f} g CO₂e")
+        table.add_row('Grid', f"{report['gridRegion']} · {report['gridIntensityGPerKWh']} g CO₂e/kWh")
+    console.print(Panel(table, title='Seagreen run', border_style='#4a8060'))
+    console.print(f"[dim]Saved as a recording ({report['recordId']}) — open Experiments in the dashboard to compare it.[/dim]")
+
+
 def show_help():
     table = Table(box=None, padding=(0, 2), show_header=False)
     table.add_column(style='#79ab8b'); table.add_column()
@@ -78,7 +113,7 @@ def show_help():
 
 
 def interactive():
-    console.print(Panel('[bold #79ab8b]SEAGREEN 3.0.0[/bold #79ab8b]  ·  BY SERENE INTERACTIVE\n\nA lighter footprint. A clearer picture.\n[dim]Local monitoring · no account · no telemetry[/dim]', border_style='#4a8060', padding=(1, 2)))
+    console.print(Panel(f'[bold #79ab8b]SEAGREEN {__version__}[/bold #79ab8b]  ·  BY SERENE INTERACTIVE\n\nA lighter footprint. A clearer picture.\n[dim]Local monitoring · no account · no telemetry[/dim]', border_style='#4a8060', padding=(1, 2)))
     show_help()
     monitor = Monitor()
     monitor.start()
@@ -142,7 +177,8 @@ def main():
         del sys.argv[1]
         web_main()
         return
-    parser = argparse.ArgumentParser(description='Seagreen v3.0.0 — local monitoring')
+    parser = argparse.ArgumentParser(description='Seagreen v%s — local monitoring' % __version__)
+    parser.add_argument('--version', action='version', version='Seagreen ' + __version__)
     sub = parser.add_subparsers(dest='command', required=True)
     listing = sub.add_parser('list', help='List observed processes')
     listing.add_argument('name', nargs='?', default='')
@@ -150,6 +186,11 @@ def main():
     tracking.add_argument('--pid', type=int)
     tracking.add_argument('--duration', type=float)
     sub.add_parser('web', help='Open the local web UI')
+    running = sub.add_parser('run', help='Run and measure a command, saving a recording')
+    running.add_argument('--duration', type=float, help='Stop the command after this many seconds')
+    running.add_argument('--tag', help='Title for the saved recording')
+    running.add_argument('--json', action='store_true', dest='json_output', help='Print the report as JSON')
+    running.add_argument('arguments', nargs=argparse.REMAINDER, metavar='command', help='Command and arguments (use -- before them)')
     for name, description in [('stop', 'Request a process to quit'), ('kill', 'Force quit a process')]:
         control = sub.add_parser(name, help=description + ' (confirmation required)')
         control.add_argument('pid', type=int)
@@ -162,12 +203,27 @@ def main():
         except (KeyboardInterrupt, EOFError):
             parser.exit(1, 'Cancelled.\n')
         return
+    if args.command == 'run':
+        command = list(args.arguments)
+        if command and command[0] == '--':
+            command = command[1:]
+        try:
+            from .runner import run_measured
+            report = run_measured(command, duration=args.duration, tag=args.tag)
+        except (ValueError, OSError) as error:
+            parser.exit(1, str(error) + '\n')
+        except KeyboardInterrupt:
+            parser.exit(130, 'Interrupted.\n')
+        if args.json_output:
+            print(json.dumps(report, indent=2))
+        else:
+            print_run_summary(report)
+        return report['exitCode']
     monitor = Monitor()
     monitor.start()
     try:
-        time.sleep(2.1)
         if args.command == 'list':
-            console.print(process_table(monitor.snapshot()['sample'], name=args.name))
+            console.print(process_table(wait_for_sample(monitor), name=args.name))
         elif args.command == 'monitor':
             live_monitor(monitor, args.pid, args.duration)
     finally:
@@ -175,4 +231,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

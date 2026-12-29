@@ -34,5 +34,5 @@ jobs:
       - run: bash desktop/scripts/package.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Seagreen-v3.0.1-macOS
+          name: Seagreen-v3.1.0-macOS
           path: desktop/build/releases/*

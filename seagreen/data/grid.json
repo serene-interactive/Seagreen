@@ -1,0 +1,2208 @@
+{
+ "sources": {
+  "owid-ember": {
+   "label": "Our World in Data / Ember",
+   "detail": "Annual average carbon intensity of electricity (gCO₂e/kWh), latest available year.",
+   "url": "https://ourworldindata.org/grapher/carbon-intensity-electricity"
+  },
+  "epa-egrid-2023": {
+   "label": "U.S. EPA eGRID2023",
+   "detail": "U.S. subregion total output CO₂-equivalent emission rate, converted from lb/MWh to g/kWh.",
+   "url": "https://www.epa.gov/egrid/summary-data"
+  },
+  "gb-live": {
+   "label": "UK Carbon Intensity API",
+   "detail": "Current national carbon intensity from National Grid ESO (Great Britain).",
+   "url": "https://carbonintensity.org.uk/"
+  }
+ },
+ "regions": [
+  {
+   "id": "afg",
+   "name": "Afghanistan",
+   "code": "AFG",
+   "gco2_kwh": 131.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "alb",
+   "name": "Albania",
+   "code": "ALB",
+   "gco2_kwh": 25.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "dza",
+   "name": "Algeria",
+   "code": "DZA",
+   "gco2_kwh": 632.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "asm",
+   "name": "American Samoa",
+   "code": "ASM",
+   "gco2_kwh": 611.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ago",
+   "name": "Angola",
+   "code": "AGO",
+   "gco2_kwh": 185.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "atg",
+   "name": "Antigua and Barbuda",
+   "code": "ATG",
+   "gco2_kwh": 594.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "arg",
+   "name": "Argentina",
+   "code": "ARG",
+   "gco2_kwh": 346.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "arm",
+   "name": "Armenia",
+   "code": "ARM",
+   "gco2_kwh": 211.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "abw",
+   "name": "Aruba",
+   "code": "ABW",
+   "gco2_kwh": 550.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "aus",
+   "name": "Australia",
+   "code": "AUS",
+   "gco2_kwh": 525.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "aut",
+   "name": "Austria",
+   "code": "AUT",
+   "gco2_kwh": 116.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "aze",
+   "name": "Azerbaijan",
+   "code": "AZE",
+   "gco2_kwh": 631.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bhs",
+   "name": "Bahamas",
+   "code": "BHS",
+   "gco2_kwh": 653.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bhr",
+   "name": "Bahrain",
+   "code": "BHR",
+   "gco2_kwh": 902.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bgd",
+   "name": "Bangladesh",
+   "code": "BGD",
+   "gco2_kwh": 696.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "brb",
+   "name": "Barbados",
+   "code": "BRB",
+   "gco2_kwh": 594.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "blr",
+   "name": "Belarus",
+   "code": "BLR",
+   "gco2_kwh": 309.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bel",
+   "name": "Belgium",
+   "code": "BEL",
+   "gco2_kwh": 149.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "blz",
+   "name": "Belize",
+   "code": "BLZ",
+   "gco2_kwh": 170.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ben",
+   "name": "Benin",
+   "code": "BEN",
+   "gco2_kwh": 584.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bmu",
+   "name": "Bermuda",
+   "code": "BMU",
+   "gco2_kwh": 639.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "btn",
+   "name": "Bhutan",
+   "code": "BTN",
+   "gco2_kwh": 23.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bol",
+   "name": "Bolivia",
+   "code": "BOL",
+   "gco2_kwh": 481.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bih",
+   "name": "Bosnia and Herzegovina",
+   "code": "BIH",
+   "gco2_kwh": 570.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bwa",
+   "name": "Botswana",
+   "code": "BWA",
+   "gco2_kwh": 851.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bra",
+   "name": "Brazil",
+   "code": "BRA",
+   "gco2_kwh": 110.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "vgb",
+   "name": "British Virgin Islands",
+   "code": "VGB",
+   "gco2_kwh": 647.1,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "brn",
+   "name": "Brunei",
+   "code": "BRN",
+   "gco2_kwh": 892.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bgr",
+   "name": "Bulgaria",
+   "code": "BGR",
+   "gco2_kwh": 275.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bfa",
+   "name": "Burkina Faso",
+   "code": "BFA",
+   "gco2_kwh": 562.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "bdi",
+   "name": "Burundi",
+   "code": "BDI",
+   "gco2_kwh": 183.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "khm",
+   "name": "Cambodia",
+   "code": "KHM",
+   "gco2_kwh": 498.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cmr",
+   "name": "Cameroon",
+   "code": "CMR",
+   "gco2_kwh": 225.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "can",
+   "name": "Canada",
+   "code": "CAN",
+   "gco2_kwh": 190.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cpv",
+   "name": "Cape Verde",
+   "code": "CPV",
+   "gco2_kwh": 461.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cym",
+   "name": "Cayman Islands",
+   "code": "CYM",
+   "gco2_kwh": 633.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "caf",
+   "name": "Central African Republic",
+   "code": "CAF",
+   "gco2_kwh": 0.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tcd",
+   "name": "Chad",
+   "code": "TCD",
+   "gco2_kwh": 621.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "chl",
+   "name": "Chile",
+   "code": "CHL",
+   "gco2_kwh": 289.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "chn",
+   "name": "China",
+   "code": "CHN",
+   "gco2_kwh": 525.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "col",
+   "name": "Colombia",
+   "code": "COL",
+   "gco2_kwh": 186.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "com",
+   "name": "Comoros",
+   "code": "COM",
+   "gco2_kwh": 642.9,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cog",
+   "name": "Congo",
+   "code": "COG",
+   "gco2_kwh": 716.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cok",
+   "name": "Cook Islands",
+   "code": "COK",
+   "gco2_kwh": 250.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cri",
+   "name": "Costa Rica",
+   "code": "CRI",
+   "gco2_kwh": 24.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "civ",
+   "name": "Cote d'Ivoire",
+   "code": "CIV",
+   "gco2_kwh": 405.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "hrv",
+   "name": "Croatia",
+   "code": "HRV",
+   "gco2_kwh": 158.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cub",
+   "name": "Cuba",
+   "code": "CUB",
+   "gco2_kwh": 642.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cyp",
+   "name": "Cyprus",
+   "code": "CYP",
+   "gco2_kwh": 489.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cze",
+   "name": "Czechia",
+   "code": "CZE",
+   "gco2_kwh": 401.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "cod",
+   "name": "Democratic Republic of Congo",
+   "code": "COD",
+   "gco2_kwh": 27.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "dnk",
+   "name": "Denmark",
+   "code": "DNK",
+   "gco2_kwh": 114.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "dji",
+   "name": "Djibouti",
+   "code": "DJI",
+   "gco2_kwh": 450.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "dma",
+   "name": "Dominica",
+   "code": "DMA",
+   "gco2_kwh": 600.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "dom",
+   "name": "Dominican Republic",
+   "code": "DOM",
+   "gco2_kwh": 537.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tls",
+   "name": "East Timor",
+   "code": "TLS",
+   "gco2_kwh": 666.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ecu",
+   "name": "Ecuador",
+   "code": "ECU",
+   "gco2_kwh": 159.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "egy",
+   "name": "Egypt",
+   "code": "EGY",
+   "gco2_kwh": 563.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "slv",
+   "name": "El Salvador",
+   "code": "SLV",
+   "gco2_kwh": 139.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gnq",
+   "name": "Equatorial Guinea",
+   "code": "GNQ",
+   "gco2_kwh": 644.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "eri",
+   "name": "Eritrea",
+   "code": "ERI",
+   "gco2_kwh": 577.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "est",
+   "name": "Estonia",
+   "code": "EST",
+   "gco2_kwh": 319.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "swz",
+   "name": "Eswatini",
+   "code": "SWZ",
+   "gco2_kwh": 131.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "eth",
+   "name": "Ethiopia",
+   "code": "ETH",
+   "gco2_kwh": 23.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "eu",
+   "name": "European Union (27)",
+   "code": "OWID_EU27",
+   "gco2_kwh": 209.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "flk",
+   "name": "Falkland Islands",
+   "code": "FLK",
+   "gco2_kwh": 1000.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "fro",
+   "name": "Faroe Islands",
+   "code": "FRO",
+   "gco2_kwh": 346.9,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "fji",
+   "name": "Fiji",
+   "code": "FJI",
+   "gco2_kwh": 278.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "fin",
+   "name": "Finland",
+   "code": "FIN",
+   "gco2_kwh": 57.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "fra",
+   "name": "France",
+   "code": "FRA",
+   "gco2_kwh": 41.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "guf",
+   "name": "French Guiana",
+   "code": "GUF",
+   "gco2_kwh": 244.9,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pyf",
+   "name": "French Polynesia",
+   "code": "PYF",
+   "gco2_kwh": 430.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gab",
+   "name": "Gabon",
+   "code": "GAB",
+   "gco2_kwh": 523.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gmb",
+   "name": "Gambia",
+   "code": "GMB",
+   "gco2_kwh": 666.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "geo",
+   "name": "Georgia",
+   "code": "GEO",
+   "gco2_kwh": 145.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "deu",
+   "name": "Germany",
+   "code": "DEU",
+   "gco2_kwh": 329.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gha",
+   "name": "Ghana",
+   "code": "GHA",
+   "gco2_kwh": 468.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gib",
+   "name": "Gibraltar",
+   "code": "GIB",
+   "gco2_kwh": 590.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "grc",
+   "name": "Greece",
+   "code": "GRC",
+   "gco2_kwh": 315.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "grl",
+   "name": "Greenland",
+   "code": "GRL",
+   "gco2_kwh": 150.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "grd",
+   "name": "Grenada",
+   "code": "GRD",
+   "gco2_kwh": 666.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "glp",
+   "name": "Guadeloupe",
+   "code": "GLP",
+   "gco2_kwh": 497.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gum",
+   "name": "Guam",
+   "code": "GUM",
+   "gco2_kwh": 607.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gtm",
+   "name": "Guatemala",
+   "code": "GTM",
+   "gco2_kwh": 301.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gin",
+   "name": "Guinea",
+   "code": "GIN",
+   "gco2_kwh": 181.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gnb",
+   "name": "Guinea-Bissau",
+   "code": "GNB",
+   "gco2_kwh": 625.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "guy",
+   "name": "Guyana",
+   "code": "GUY",
+   "gco2_kwh": 644.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "hti",
+   "name": "Haiti",
+   "code": "HTI",
+   "gco2_kwh": 534.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "hnd",
+   "name": "Honduras",
+   "code": "HND",
+   "gco2_kwh": 322.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "hkg",
+   "name": "Hong Kong",
+   "code": "HKG",
+   "gco2_kwh": 675.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "hun",
+   "name": "Hungary",
+   "code": "HUN",
+   "gco2_kwh": 163.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "isl",
+   "name": "Iceland",
+   "code": "ISL",
+   "gco2_kwh": 27.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ind",
+   "name": "India",
+   "code": "IND",
+   "gco2_kwh": 670.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "idn",
+   "name": "Indonesia",
+   "code": "IDN",
+   "gco2_kwh": 680.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "irn",
+   "name": "Iran",
+   "code": "IRN",
+   "gco2_kwh": 659.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "irq",
+   "name": "Iraq",
+   "code": "IRQ",
+   "gco2_kwh": 683.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "irl",
+   "name": "Ireland",
+   "code": "IRL",
+   "gco2_kwh": 256.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "isr",
+   "name": "Israel",
+   "code": "ISR",
+   "gco2_kwh": 492.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ita",
+   "name": "Italy",
+   "code": "ITA",
+   "gco2_kwh": 284.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "jam",
+   "name": "Jamaica",
+   "code": "JAM",
+   "gco2_kwh": 563.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "jpn",
+   "name": "Japan",
+   "code": "JPN",
+   "gco2_kwh": 477.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "jor",
+   "name": "Jordan",
+   "code": "JOR",
+   "gco2_kwh": 529.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kaz",
+   "name": "Kazakhstan",
+   "code": "KAZ",
+   "gco2_kwh": 805.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ken",
+   "name": "Kenya",
+   "code": "KEN",
+   "gco2_kwh": 95.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kir",
+   "name": "Kiribati",
+   "code": "KIR",
+   "gco2_kwh": 500.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kwt",
+   "name": "Kuwait",
+   "code": "KWT",
+   "gco2_kwh": 635.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kgz",
+   "name": "Kyrgyzstan",
+   "code": "KGZ",
+   "gco2_kwh": 152.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lao",
+   "name": "Laos",
+   "code": "LAO",
+   "gco2_kwh": 232.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lva",
+   "name": "Latvia",
+   "code": "LVA",
+   "gco2_kwh": 138.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lbn",
+   "name": "Lebanon",
+   "code": "LBN",
+   "gco2_kwh": 389.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lso",
+   "name": "Lesotho",
+   "code": "LSO",
+   "gco2_kwh": 20.8,
+   "year": 2022,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lbr",
+   "name": "Liberia",
+   "code": "LBR",
+   "gco2_kwh": 315.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lby",
+   "name": "Libya",
+   "code": "LBY",
+   "gco2_kwh": 826.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ltu",
+   "name": "Lithuania",
+   "code": "LTU",
+   "gco2_kwh": 138.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lux",
+   "name": "Luxembourg",
+   "code": "LUX",
+   "gco2_kwh": 123.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mac",
+   "name": "Macao",
+   "code": "MAC",
+   "gco2_kwh": 474.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mdg",
+   "name": "Madagascar",
+   "code": "MDG",
+   "gco2_kwh": 432.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mwi",
+   "name": "Malawi",
+   "code": "MWI",
+   "gco2_kwh": 54.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mys",
+   "name": "Malaysia",
+   "code": "MYS",
+   "gco2_kwh": 602.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mdv",
+   "name": "Maldives",
+   "code": "MDV",
+   "gco2_kwh": 611.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mli",
+   "name": "Mali",
+   "code": "MLI",
+   "gco2_kwh": 538.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mlt",
+   "name": "Malta",
+   "code": "MLT",
+   "gco2_kwh": 484.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mtq",
+   "name": "Martinique",
+   "code": "MTQ",
+   "gco2_kwh": 529.8,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mrt",
+   "name": "Mauritania",
+   "code": "MRT",
+   "gco2_kwh": 512.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mus",
+   "name": "Mauritius",
+   "code": "MUS",
+   "gco2_kwh": 642.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mex",
+   "name": "Mexico",
+   "code": "MEX",
+   "gco2_kwh": 474.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mda",
+   "name": "Moldova",
+   "code": "MDA",
+   "gco2_kwh": 633.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mng",
+   "name": "Mongolia",
+   "code": "MNG",
+   "gco2_kwh": 816.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mne",
+   "name": "Montenegro",
+   "code": "MNE",
+   "gco2_kwh": 264.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "msr",
+   "name": "Montserrat",
+   "code": "MSR",
+   "gco2_kwh": 1000.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mar",
+   "name": "Morocco",
+   "code": "MAR",
+   "gco2_kwh": 596.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "moz",
+   "name": "Mozambique",
+   "code": "MOZ",
+   "gco2_kwh": 129.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mmr",
+   "name": "Myanmar",
+   "code": "MMR",
+   "gco2_kwh": 503.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nam",
+   "name": "Namibia",
+   "code": "NAM",
+   "gco2_kwh": 48.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nru",
+   "name": "Nauru",
+   "code": "NRU",
+   "gco2_kwh": 600.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "npl",
+   "name": "Nepal",
+   "code": "NPL",
+   "gco2_kwh": 24.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nld",
+   "name": "Netherlands",
+   "code": "NLD",
+   "gco2_kwh": 253.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ncl",
+   "name": "New Caledonia",
+   "code": "NCL",
+   "gco2_kwh": 560.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nzl",
+   "name": "New Zealand",
+   "code": "NZL",
+   "gco2_kwh": 92.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nic",
+   "name": "Nicaragua",
+   "code": "NIC",
+   "gco2_kwh": 300.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ner",
+   "name": "Niger",
+   "code": "NER",
+   "gco2_kwh": 673.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nga",
+   "name": "Nigeria",
+   "code": "NGA",
+   "gco2_kwh": 455.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "prk",
+   "name": "North Korea",
+   "code": "PRK",
+   "gco2_kwh": 340.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "mkd",
+   "name": "North Macedonia",
+   "code": "MKD",
+   "gco2_kwh": 441.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "nor",
+   "name": "Norway",
+   "code": "NOR",
+   "gco2_kwh": 28.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "omn",
+   "name": "Oman",
+   "code": "OMN",
+   "gco2_kwh": 544.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pak",
+   "name": "Pakistan",
+   "code": "PAK",
+   "gco2_kwh": 346.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pse",
+   "name": "Palestine",
+   "code": "PSE",
+   "gco2_kwh": 414.1,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pan",
+   "name": "Panama",
+   "code": "PAN",
+   "gco2_kwh": 221.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "png",
+   "name": "Papua New Guinea",
+   "code": "PNG",
+   "gco2_kwh": 513.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pry",
+   "name": "Paraguay",
+   "code": "PRY",
+   "gco2_kwh": 24.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "per",
+   "name": "Peru",
+   "code": "PER",
+   "gco2_kwh": 238.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "phl",
+   "name": "Philippines",
+   "code": "PHL",
+   "gco2_kwh": 588.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pol",
+   "name": "Poland",
+   "code": "POL",
+   "gco2_kwh": 588.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "prt",
+   "name": "Portugal",
+   "code": "PRT",
+   "gco2_kwh": 127.9,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "pri",
+   "name": "Puerto Rico",
+   "code": "PRI",
+   "gco2_kwh": 654.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "qat",
+   "name": "Qatar",
+   "code": "QAT",
+   "gco2_kwh": 581.5,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "reu",
+   "name": "Reunion",
+   "code": "REU",
+   "gco2_kwh": 394.1,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "rou",
+   "name": "Romania",
+   "code": "ROU",
+   "gco2_kwh": 250.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "rus",
+   "name": "Russia",
+   "code": "RUS",
+   "gco2_kwh": 449.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "rwa",
+   "name": "Rwanda",
+   "code": "RWA",
+   "gco2_kwh": 354.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "shn",
+   "name": "Saint Helena",
+   "code": "SHN",
+   "gco2_kwh": 1000.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kna",
+   "name": "Saint Kitts and Nevis",
+   "code": "KNA",
+   "gco2_kwh": 608.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lca",
+   "name": "Saint Lucia",
+   "code": "LCA",
+   "gco2_kwh": 650.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "spm",
+   "name": "Saint Pierre and Miquelon",
+   "code": "SPM",
+   "gco2_kwh": 600.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "vct",
+   "name": "Saint Vincent and the Grenadines",
+   "code": "VCT",
+   "gco2_kwh": 600.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "wsm",
+   "name": "Samoa",
+   "code": "WSM",
+   "gco2_kwh": 375.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "stp",
+   "name": "Sao Tome and Principe",
+   "code": "STP",
+   "gco2_kwh": 555.6,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sau",
+   "name": "Saudi Arabia",
+   "code": "SAU",
+   "gco2_kwh": 692.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sen",
+   "name": "Senegal",
+   "code": "SEN",
+   "gco2_kwh": 540.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "srb",
+   "name": "Serbia",
+   "code": "SRB",
+   "gco2_kwh": 695.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "syc",
+   "name": "Seychelles",
+   "code": "SYC",
+   "gco2_kwh": 555.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sle",
+   "name": "Sierra Leone",
+   "code": "SLE",
+   "gco2_kwh": 47.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sgp",
+   "name": "Singapore",
+   "code": "SGP",
+   "gco2_kwh": 497.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "svk",
+   "name": "Slovakia",
+   "code": "SVK",
+   "gco2_kwh": 94.8,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "svn",
+   "name": "Slovenia",
+   "code": "SVN",
+   "gco2_kwh": 183.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "slb",
+   "name": "Solomon Islands",
+   "code": "SLB",
+   "gco2_kwh": 636.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "som",
+   "name": "Somalia",
+   "code": "SOM",
+   "gco2_kwh": 511.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "zaf",
+   "name": "South Africa",
+   "code": "ZAF",
+   "gco2_kwh": 699.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "kor",
+   "name": "South Korea",
+   "code": "KOR",
+   "gco2_kwh": 417.1,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ssd",
+   "name": "South Sudan",
+   "code": "SSD",
+   "gco2_kwh": 642.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "esp",
+   "name": "Spain",
+   "code": "ESP",
+   "gco2_kwh": 153.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "lka",
+   "name": "Sri Lanka",
+   "code": "LKA",
+   "gco2_kwh": 329.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sdn",
+   "name": "Sudan",
+   "code": "SDN",
+   "gco2_kwh": 153.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "sur",
+   "name": "Suriname",
+   "code": "SUR",
+   "gco2_kwh": 321.8,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "swe",
+   "name": "Sweden",
+   "code": "SWE",
+   "gco2_kwh": 35.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "che",
+   "name": "Switzerland",
+   "code": "CHE",
+   "gco2_kwh": 39.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "syr",
+   "name": "Syria",
+   "code": "SYR",
+   "gco2_kwh": 706.2,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "twn",
+   "name": "Taiwan",
+   "code": "TWN",
+   "gco2_kwh": 633.2,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tjk",
+   "name": "Tajikistan",
+   "code": "TJK",
+   "gco2_kwh": 72.6,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tza",
+   "name": "Tanzania",
+   "code": "TZA",
+   "gco2_kwh": 345.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tha",
+   "name": "Thailand",
+   "code": "THA",
+   "gco2_kwh": 545.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tgo",
+   "name": "Togo",
+   "code": "TGO",
+   "gco2_kwh": 422.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ton",
+   "name": "Tonga",
+   "code": "TON",
+   "gco2_kwh": 571.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tto",
+   "name": "Trinidad and Tobago",
+   "code": "TTO",
+   "gco2_kwh": 681.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tun",
+   "name": "Tunisia",
+   "code": "TUN",
+   "gco2_kwh": 560.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tur",
+   "name": "Turkey",
+   "code": "TUR",
+   "gco2_kwh": 474.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tkm",
+   "name": "Turkmenistan",
+   "code": "TKM",
+   "gco2_kwh": 1306.3,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "tca",
+   "name": "Turks and Caicos Islands",
+   "code": "TCA",
+   "gco2_kwh": 629.6,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "uga",
+   "name": "Uganda",
+   "code": "UGA",
+   "gco2_kwh": 58.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ukr",
+   "name": "Ukraine",
+   "code": "UKR",
+   "gco2_kwh": 250.5,
+   "year": 2022,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "are",
+   "name": "United Arab Emirates",
+   "code": "ARE",
+   "gco2_kwh": 467.5,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "gbr",
+   "name": "United Kingdom",
+   "code": "GBR",
+   "gco2_kwh": 217.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "usa",
+   "name": "United States",
+   "code": "USA",
+   "gco2_kwh": 384.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "vir",
+   "name": "United States Virgin Islands",
+   "code": "VIR",
+   "gco2_kwh": 632.4,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ury",
+   "name": "Uruguay",
+   "code": "URY",
+   "gco2_kwh": 80.4,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "uzb",
+   "name": "Uzbekistan",
+   "code": "UZB",
+   "gco2_kwh": 1000.0,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "vut",
+   "name": "Vanuatu",
+   "code": "VUT",
+   "gco2_kwh": 500.0,
+   "year": 2023,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "ven",
+   "name": "Venezuela",
+   "code": "VEN",
+   "gco2_kwh": 85.9,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "vnm",
+   "name": "Vietnam",
+   "code": "VNM",
+   "gco2_kwh": 460.7,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "esh",
+   "name": "Western Sahara",
+   "code": "ESH",
+   "gco2_kwh": 666.7,
+   "year": 2009,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "world",
+   "name": "World",
+   "code": "OWID_WRL",
+   "gco2_kwh": 458.3,
+   "year": 2025,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "yem",
+   "name": "Yemen",
+   "code": "YEM",
+   "gco2_kwh": 592.4,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "zmb",
+   "name": "Zambia",
+   "code": "ZMB",
+   "gco2_kwh": 119.7,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "zwe",
+   "name": "Zimbabwe",
+   "code": "ZWE",
+   "gco2_kwh": 384.0,
+   "year": 2024,
+   "source": "owid-ember",
+   "group": "world"
+  },
+  {
+   "id": "egrid-akgd",
+   "name": "United States · ASCC Alaska Grid (AKGD)",
+   "code": "AKGD",
+   "gco2_kwh": 410.5,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-akms",
+   "name": "United States · ASCC Miscellaneous (AKMS)",
+   "code": "AKMS",
+   "gco2_kwh": 237.0,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-aznm",
+   "name": "United States · WECC Southwest (AZNM)",
+   "code": "AZNM",
+   "gco2_kwh": 320.3,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-camx",
+   "name": "United States · WECC California (CAMX)",
+   "code": "CAMX",
+   "gco2_kwh": 195.0,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-erct",
+   "name": "United States · ERCOT All (ERCT)",
+   "code": "ERCT",
+   "gco2_kwh": 334.1,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-frcc",
+   "name": "United States · FRCC All (FRCC)",
+   "code": "FRCC",
+   "gco2_kwh": 356.0,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-hims",
+   "name": "United States · HICC Miscellaneous (HIMS)",
+   "code": "HIMS",
+   "gco2_kwh": 514.1,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-hioa",
+   "name": "United States · HICC Oahu (HIOA)",
+   "code": "HIOA",
+   "gco2_kwh": 679.9,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-mroe",
+   "name": "United States · MRO East (MROE)",
+   "code": "MROE",
+   "gco2_kwh": 637.3,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-mrow",
+   "name": "United States · MRO West (MROW)",
+   "code": "MROW",
+   "gco2_kwh": 420.3,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-newe",
+   "name": "United States · NPCC New England (NEWE)",
+   "code": "NEWE",
+   "gco2_kwh": 246.4,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-nwpp",
+   "name": "United States · WECC Northwest (NWPP)",
+   "code": "NWPP",
+   "gco2_kwh": 288.2,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-nycw",
+   "name": "United States · NPCC NYC/Westchester (NYCW)",
+   "code": "NYCW",
+   "gco2_kwh": 392.7,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-nyli",
+   "name": "United States · NPCC Long Island (NYLI)",
+   "code": "NYLI",
+   "gco2_kwh": 539.5,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-nyup",
+   "name": "United States · NPCC Upstate NY (NYUP)",
+   "code": "NYUP",
+   "gco2_kwh": 110.1,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-prms",
+   "name": "United States · Puerto Rico Miscellaneous (PRMS)",
+   "code": "PRMS",
+   "gco2_kwh": 702.4,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-rfce",
+   "name": "United States · RFC East (RFCE)",
+   "code": "RFCE",
+   "gco2_kwh": 271.8,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-rfcm",
+   "name": "United States · RFC Michigan (RFCM)",
+   "code": "RFCM",
+   "gco2_kwh": 442.7,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-rfcw",
+   "name": "United States · RFC West (RFCW)",
+   "code": "RFCW",
+   "gco2_kwh": 415.5,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-rmpa",
+   "name": "United States · WECC Rockies (RMPA)",
+   "code": "RMPA",
+   "gco2_kwh": 472.9,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-spno",
+   "name": "United States · SPP North (SPNO)",
+   "code": "SPNO",
+   "gco2_kwh": 393.6,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-spso",
+   "name": "United States · SPP South (SPSO)",
+   "code": "SPSO",
+   "gco2_kwh": 397.2,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-srmv",
+   "name": "United States · SERC Mississippi Valley (SRMV)",
+   "code": "SRMV",
+   "gco2_kwh": 336.4,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-srmw",
+   "name": "United States · SERC Midwest (SRMW)",
+   "code": "SRMW",
+   "gco2_kwh": 566.4,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-srso",
+   "name": "United States · SERC South (SRSO)",
+   "code": "SRSO",
+   "gco2_kwh": 383.7,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-srtv",
+   "name": "United States · SERC Tennessee Valley (SRTV)",
+   "code": "SRTV",
+   "gco2_kwh": 409.7,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-srvc",
+   "name": "United States · SERC Virginia/Carolina (SRVC)",
+   "code": "SRVC",
+   "gco2_kwh": 270.5,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  },
+  {
+   "id": "egrid-us",
+   "name": "United States · eGRID average (U.S.)",
+   "code": "U.S.",
+   "gco2_kwh": 349.7,
+   "year": 2023,
+   "source": "epa-egrid-2023",
+   "group": "us-egrid"
+  }
+ ]
+}

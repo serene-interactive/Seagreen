@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seagreen"
-version = "3.0.1"
-description = "Local resource and energy monitoring with a macOS app and web UI"
+version = "3.1.0"
+description = "Local resource, energy and carbon monitoring with a macOS app and web UI"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.8"
@@ -25,4 +25,4 @@ seagreen-web = "seagreen.server:main"
 include = ["seagreen*"]
 
 [tool.setuptools.package-data]
-seagreen = ["web/*.html", "web/*.css", "web/*.js", "web/*.svg"]
+seagreen = ["web/*.html", "web/*.css", "web/*.js", "web/*.svg", "web/fonts/*.woff2", "data/*.json"]

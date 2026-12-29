@@ -11,7 +11,7 @@ class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.directory = tempfile.TemporaryDirectory()
-        cls.server = DashboardServer(0, Path(cls.directory.name) / 'records')
+        cls.server = DashboardServer(0, Path(cls.directory.name) / 'records', carbon_live=False)
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
 

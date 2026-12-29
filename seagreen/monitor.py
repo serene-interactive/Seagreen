@@ -1,4 +1,4 @@
-"""Local monitoring engine. Resource counters are observed; missing power stays missing."""
+"""Local monitoring engine. Resource counters are observed; power carries provenance."""
 import copy
 import json
 import math
@@ -12,6 +12,10 @@ from pathlib import Path
 
 import psutil
 
+from . import apps as app_identity
+from .power import PowerSource
+from .settings import Settings
+
 
 def counter_rate(previous, current, elapsed):
     if not 0 < elapsed <= 15 or current < previous:
@@ -20,75 +24,51 @@ def counter_rate(previous, current, elapsed):
 
 
 class EnergyIntegrator:
-    def __init__(self):
+    def __init__(self, require_same_key=True):
+        self.require_same_key = require_same_key
         self.wh = 0.0
         self.covered_seconds = 0.0
         self.previous = None
+        self.keys = []
 
     def add(self, timestamp, power):
         if not power or not math.isfinite(power['watts']) or power['watts'] < 0:
             self.previous = None
             return
+        if power['key'] not in self.keys:
+            self.keys.append(power['key'])
         if self.previous:
             old_time, old = self.previous
             delta = timestamp - old_time
-            if 0 < delta <= 15 and old['key'] == power['key']:
+            if 0 < delta <= 15 and (not self.require_same_key or old['key'] == power['key']):
                 self.wh += (old['watts'] + power['watts']) / 2 * delta / 3600
                 self.covered_seconds += delta
         self.previous = timestamp, power
 
 
-class LinuxPackagePower:
-    """Read top-level RAPL packages only, avoiding double-counted subdomains."""
-    def __init__(self):
-        self.previous = None
-
-    def read(self, now):
-        readings = {}
-        for path in Path('/sys/class/powercap').glob('intel-rapl:*'):
-            if path.name.count(':') != 1:
-                continue
-            try:
-                if not (path / 'name').read_text().strip().startswith('package'):
-                    continue
-                readings[path.name] = (int((path / 'energy_uj').read_text()), int((path / 'max_energy_range_uj').read_text()))
-            except (OSError, ValueError):
-                continue
-        old = self.previous
-        self.previous = now, readings
-        if not readings or not old or set(old[1]) != set(readings) or not 0 < now - old[0] <= 15:
-            return None
-        energy = 0
-        for key, (value, maximum) in readings.items():
-            before = old[1][key][0]
-            # A decreasing counter is ambiguous (wrap or device reset); skip it.
-            if maximum <= 0 or not 0 <= before <= value < maximum:
-                return None
-            energy += value - before
-        watts = energy / 1_000_000 / (now - old[0])
-        if not math.isfinite(watts) or not 0 <= watts <= 10000:
-            return None
-        return {'watts': watts, 'key': 'rapl:cpu-packages', 'source': 'Hardware energy counter',
-                'scope': 'CPU packages · excludes the rest of the device'}
-
-
 class Monitor:
-    def __init__(self, directory=None, interval=2):
+    def __init__(self, directory=None, interval=2, settings=None):
         if directory is None:
             base = Path(os.environ.get('LOCALAPPDATA', Path.home() / '.local' / 'share')) if os.name == 'nt' else Path.home() / '.local' / 'share'
             directory = base / 'Seagreen' / 'recordings'
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.settings = settings or Settings(self.directory.parent / 'config.json')
         self.interval = interval
         self.lock = threading.RLock()
         self.stop_event = threading.Event()
         self.previous = {}
         self.previous_time = None
+        self.meta = {}
         self.latest = None
         self.history = deque(maxlen=150)
         self.active = None
         self.energy = EnergyIntegrator()
-        self.power_reader = LinuxPackagePower()
+        self.session_energy = EnergyIntegrator(require_same_key=False)
+        self.started_wall = time.time()
+        self.started_monotonic = time.monotonic()
+        self.app_energy = {}
+        self.power_reader = PowerSource(self.settings)
         self.error = None
         self.thread = None
         self.paused = False
@@ -129,17 +109,20 @@ class Monitor:
     def sample(self):
         now = time.monotonic()
         elapsed = now - self.previous_time if self.previous_time is not None else 0
-        processes, next_counters = [], {}
+        processes, next_counters, next_meta = [], {}, {}
+        titles = app_identity.window_titles()
         inaccessible = 0
         for proc in psutil.process_iter():
             try:
                 with proc.oneshot():
                     created = proc.create_time()
                     key = (proc.pid, created)
+                    name = proc.name()
+                    if proc.pid == 0 or name in ('System Idle Process', 'Idle'):
+                        continue
                     times = proc.cpu_times()
                     cpu_time = times.user + times.system
                     memory = proc.memory_info().rss
-                    name = proc.name()
                     try:
                         io = proc.io_counters()
                         read, write = io.read_bytes, io.write_bytes
@@ -149,17 +132,49 @@ class Monitor:
                     cpu = counter_rate(before[0], cpu_time, elapsed) if before else None
                     read_rate = counter_rate(before[1], read, elapsed) if before and before[1] is not None and read is not None else None
                     write_rate = counter_rate(before[2], write, elapsed) if before and before[2] is not None and write is not None else None
+                    meta = self.meta.get(key)
+                    if meta is None:
+                        try:
+                            exe = proc.exe() or ''
+                        except (psutil.Error, OSError):
+                            exe = ''
+                        try:
+                            cmdline = proc.cmdline() or []
+                        except (psutil.Error, OSError):
+                            cmdline = []
+                        title = titles.get(proc.pid, '')
+                        meta = app_identity.describe(name, exe, cmdline, title, proc.pid)
+                        meta = dict(meta)
+                        meta['exe'] = exe
+                        meta['cmd'] = ' '.join(cmdline)[:240]
+                        meta['title'] = title
                     next_counters[key] = (cpu_time, read, write)
+                    next_meta[key] = meta
                     processes.append({'pid': proc.pid, 'created': created, 'name': name,
                                       'cpu': cpu * 100 if cpu is not None else None,
-                                      'memory': memory, 'readRate': read_rate, 'writeRate': write_rate})
+                                      'memory': memory, 'readRate': read_rate, 'writeRate': write_rate,
+                                      'exe': meta.get('exe', ''), 'cmd': meta.get('cmd', ''),
+                                      'title': meta.get('title', ''),
+                                      'app': meta.get('app'), 'appId': meta.get('appId'),
+                                      'company': meta.get('company', ''),
+                                      'category': meta.get('category', 'background'),
+                                      'runtime': meta.get('runtime')})
             except (psutil.Error, OSError):
                 inaccessible += 1
-        self.previous, self.previous_time = next_counters, now
+        self.previous, self.previous_time, self.meta = next_counters, now, next_meta
         memory = psutil.virtual_memory()
         battery = psutil.sensors_battery()
         cpu = psutil.cpu_percent(None) if 0 < elapsed <= 15 else None
-        power = self.power_reader.read(now) if platform.system() == 'Linux' else None
+        power = self.power_reader.read(now, cpu)
+        self.session_energy.add(now, power)
+        if power and 0 < elapsed <= 15:
+            total_cpu = sum(max(0.0, p['cpu']) for p in processes if isinstance(p.get('cpu'), (int, float)))
+            if total_cpu > 0:
+                for process in processes:
+                    usage = process.get('cpu')
+                    if isinstance(usage, (int, float)) and usage > 0:
+                        app_id = process.get('appId') or process['name']
+                        self.app_energy[app_id] = self.app_energy.get(app_id, 0.0) + power['watts'] * (usage / total_cpu) * elapsed / 3600
         timestamp = time.time()
         point = {'date': timestamp, 'cpu': cpu, 'memoryGB': (memory.total - memory.available) / 1024**3,
                  'watts': power['watts'] if power else None, 'powerKey': power['key'] if power else None}
@@ -189,9 +204,15 @@ class Monitor:
     def snapshot(self):
         with self.lock:
             return copy.deepcopy({'sample': self.latest, 'history': list(self.history), 'active': self.active,
-                                  'paused': self.paused, 'error': self.error})
+                                  'paused': self.paused, 'error': self.error,
+                                  'appEnergy': self.app_energy,
+                                  'session': {'started': self.started_wall,
+                                              'elapsedSeconds': max(0.0, time.monotonic() - self.started_monotonic),
+                                              'energyWh': self.session_energy.wh,
+                                              'coveredSeconds': self.session_energy.covered_seconds,
+                                              'keys': list(self.session_energy.keys)}})
 
-    def start_recording(self, title, notes='', units=1, unit_name='task'):
+    def start_recording(self, title, notes='', units=1, unit_name='task', region=None, intensity=None):
         if not isinstance(title, str) or len(title) > 200 or not isinstance(notes, str) or len(notes) > 4000:
             raise ValueError('Use a name under 200 characters and notes under 4000 characters.')
         if not isinstance(unit_name, str) or not 1 <= len(unit_name) <= 50:
@@ -206,6 +227,7 @@ class Monitor:
             self.active = {'id': str(uuid.uuid4()), 'title': title.strip() or 'Untitled session', 'notes': notes,
                            'started': time.time(), 'ended': time.time(), 'points': [], 'energyWh': 0,
                            'coveredSeconds': 0, 'powerKeys': [], 'device': self.device_id,
+                           'gridRegion': region, 'gridIntensity': intensity,
                            'completedUnits': units, 'unitName': unit_name, 'version': 3}
             self._save(self.active)
             return copy.deepcopy(self.active)
@@ -230,7 +252,7 @@ class Monitor:
                 raise ValueError('No recording is running.')
             self.active['ended'] = time.time()
             self._save(self.active)
-            result = self.active
+            result = copy.deepcopy(self.active)
             self.active = None
             return result
 

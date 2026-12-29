@@ -14,12 +14,25 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
-from .jobs import JobManager
-from .control import control_process, PROTECTED
+
 import psutil
+
+from . import __version__
+from .apps import group_processes
+from .carbon import (CarbonModel, REGIONS, SOURCES, carbon_grams, detect_region_id,
+                     equivalents, region_catalog)
+from .control import control_process, PROTECTED
+from .jobs import JobManager
 from .monitor import Monitor
 
 ASSETS = Path(__file__).with_name('web')
+FONT_FILES = ('dmsans-normal.woff2', 'dmsans-italic.woff2',
+              'instrumentserif-normal.woff2', 'instrumentserif-italic.woff2')
+STATIC_FILES = {'/': 'index.html', '/index.html': 'index.html', '/app.js': 'app.js',
+                '/style.css': 'style.css', '/mark.svg': 'mark.svg'}
+CONTENT_TYPES = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+                 '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
+                 '.woff2': 'font/woff2'}
 
 
 class DashboardServer(ThreadingHTTPServer):
@@ -31,9 +44,10 @@ class DashboardServer(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
 
-    def __init__(self, port, directory=None):
+    def __init__(self, port, directory=None, carbon_live=True):
         self.token = secrets.token_urlsafe(32)
         self.monitor = Monitor(directory=directory)
+        self.carbon = CarbonModel(live=carbon_live)
         self.jobs = JobManager()
         super().__init__(('127.0.0.1', port), DashboardHandler)
         self.origin = 'http://127.0.0.1:' + str(self.server_address[1])
@@ -49,9 +63,48 @@ class DashboardServer(ThreadingHTTPServer):
             finally:
                 super().server_close()
 
+    def state(self):
+        snapshot = self.monitor.snapshot()
+        settings = self.monitor.settings.snapshot()
+        carbon = self.carbon.region(settings.get('region', 'auto'))
+        sample = snapshot.get('sample')
+        self_pid = os.getpid()
+        protected_pids = {self_pid, *(p.pid for p in psutil.Process().parents())}
+        app_energy = snapshot.pop('appEnergy', {})
+        if sample:
+            for process in sample['processes']:
+                process['protected'] = (process['pid'] in protected_pids or process['pid'] <= 1
+                                        or process['name'].lower() in PROTECTED)
+                process['seagreen'] = process['pid'] == self_pid
+            snapshot['apps'] = group_processes(sample['processes'], app_energy)
+        else:
+            snapshot['apps'] = []
+        session = snapshot.get('session') or {}
+        energy_wh = float(session.get('energyWh') or 0.0)
+        covered = float(session.get('coveredSeconds') or 0.0)
+        elapsed = max(0.0, float(session.get('elapsedSeconds') or 0.0))
+        coverage = min(1.0, covered / elapsed) if elapsed > 0.5 else 0.0
+        grams = carbon_grams(energy_wh, carbon['gco2_kwh'])
+        power = sample.get('power') if sample else None
+        rate = (float(power['watts']) * float(carbon['gco2_kwh']) / 1000.0) if power and carbon.get('gco2_kwh') is not None else None
+        footprint = {
+            'energyWh': energy_wh,
+            'coveredSeconds': covered,
+            'elapsedSeconds': elapsed,
+            'coverage': coverage,
+            'averageWatts': (energy_wh / (covered / 3600)) if covered > 0 else None,
+            'carbonGrams': grams,
+            'carbonRateGramsPerHour': rate,
+            'equivalents': equivalents(energy_wh, grams if grams is not None else 0.0),
+        }
+        snapshot.update({'version': __version__, 'selfPid': self_pid, 'settings': settings,
+                         'carbon': carbon, 'footprint': footprint, 'job': self.jobs.snapshot(),
+                         'sources': SOURCES})
+        return snapshot
+
 
 class DashboardHandler(BaseHTTPRequestHandler):
-    server_version = 'Seagreen/3.0'
+    server_version = 'Seagreen/' + __version__
 
     def log_message(self, *args):
         pass
@@ -69,7 +122,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
         if filename:
             self.send_header('Content-Disposition', 'attachment; filename="' + filename + '"')
         self.end_headers()
@@ -97,26 +150,34 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return False
         return True
 
+    def static_file(self, path):
+        if path in STATIC_FILES:
+            return ASSETS / STATIC_FILES[path]
+        if path.startswith('/fonts/'):
+            name = path[len('/fonts/'):]
+            if name in FONT_FILES:
+                return ASSETS / 'fonts' / name
+        return None
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if not self.allowed(path.startswith('/api/')):
             return
         if path == '/api/state':
-            result = self.server.monitor.snapshot()
-            result['job'] = self.server.jobs.snapshot()
-            protected_pids = {os.getpid(), *(p.pid for p in psutil.Process().parents())}
-            if result.get('sample'):
-                for process in result['sample']['processes']:
-                    process['protected'] = process['pid'] in protected_pids or process['pid'] <= 1 or process['name'].lower() in PROTECTED
-            self.reply(200, result)
+            self.reply(200, self.server.state())
         elif path == '/api/recordings':
             self.reply(200, self.server.monitor.recordings())
-        elif path in ('/', '/index.html', '/app.js', '/style.css', '/mark.svg'):
-            file = ASSETS / ('index.html' if path == '/' else path.lstrip('/'))
+        elif path == '/api/regions':
+            self.reply(200, {'regions': region_catalog(), 'sources': SOURCES,
+                             'detected': detect_region_id()})
+        elif self.static_file(path) is not None:
+            file = self.static_file(path)
             try:
-                self.reply(200, file.read_bytes(), (mimetypes.guess_type(str(file))[0] or 'text/plain') + '; charset=utf-8')
+                data = file.read_bytes()
             except OSError:
                 self.reply(404, {'error': 'Asset not found.'})
+                return
+            self.reply(200, data, CONTENT_TYPES.get(file.suffix, mimetypes.guess_type(str(file))[0] or 'application/octet-stream'))
         else:
             self.reply(404, {'error': 'Not found.'})
 
@@ -137,7 +198,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             path = urlsplit(self.path).path
             monitor = self.server.monitor
             if path == '/api/record/start':
-                result = monitor.start_recording(payload.get('title', ''), payload.get('notes', ''), payload.get('units', 1), payload.get('unitName', 'task'))
+                settings = monitor.settings.snapshot()
+                carbon = self.server.carbon.region(settings.get('region', 'auto'))
+                result = monitor.start_recording(payload.get('title', ''), payload.get('notes', ''),
+                                                 payload.get('units', 1), payload.get('unitName', 'task'),
+                                                 region=carbon.get('name'), intensity=carbon.get('gco2_kwh'))
             elif path == '/api/record/finish':
                 result = monitor.finish_recording()
             elif path == '/api/record/delete':
@@ -165,6 +230,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         raise ValueError('Invalid paused state.')
                     monitor.paused = payload['paused']
                 result = {'ok': True}
+            elif path == '/api/settings':
+                patch = {}
+                if 'region' in payload:
+                    region = payload['region']
+                    if region != 'auto' and region not in REGIONS:
+                        raise ValueError('Choose a supported grid region.')
+                    patch['region'] = region
+                if 'power_estimate' in payload:
+                    patch['power_estimate'] = payload['power_estimate']
+                settings = monitor.settings.update(patch)
+                result = {'settings': settings, 'carbon': self.server.carbon.region(settings['region'])}
             elif path == '/api/process/control':
                 result = control_process(payload.get('pid'), payload.get('created'), payload.get('mode'))
             elif path == '/api/job/launch':
@@ -193,14 +269,14 @@ def start_web_server(port=8080, directory=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Seagreen v3.0.0 local web UI')
+    parser = argparse.ArgumentParser(description='Seagreen v%s local web UI' % __version__)
     parser.add_argument('--port', type=int, default=8080)
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args()
     server = start_web_server(args.port)
     if not server:
         parser.error('Could not bind to the local port. Try --port 8081.')
-    print('Seagreen v3.0.0 - Local monitoring. Press Ctrl+C to stop.')
+    print('Seagreen v%s - Local monitoring. Press Ctrl+C to stop.' % __version__)
     print('Open this private local URL:\n' + server.launch_url)
     if not args.no_browser:
         webbrowser.open(server.launch_url)

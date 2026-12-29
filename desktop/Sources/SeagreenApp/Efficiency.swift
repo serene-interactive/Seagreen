@@ -112,7 +112,7 @@ struct MeasurementView: View {
                 Button(model.paused ? "Resume monitoring" : "Pause monitoring") { model.paused.toggle() }.buttonStyle(SecondaryButton()).disabled(model.active != nil)
             }
             Text("Last collection: \(decimal(model.sample?.collectionMS)) ms. Recordings are saved in ~/Library/Application Support/Seagreen/Recordings. No automatic deletion; review and remove sessions in Experiments.").font(.system(size: 11)).foregroundStyle(Palette.muted)
-            Text("Version 3.0.0 · local build").font(.system(size: 10, design: .monospaced)).foregroundStyle(Palette.muted)
+            Text("Version 3.1.0 · local build").font(.system(size: 10, design: .monospaced)).foregroundStyle(Palette.muted)
         }
     }
     func description(_ title: String, _ body: String) -> some View {

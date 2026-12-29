@@ -1,21 +1,382 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seagreen · Local monitoring</title><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seagreen · Local energy &amp; carbon monitoring</title>
+<meta name="description" content="Local resource, energy and carbon monitoring by Serene Interactive.">
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
 <body>
-<aside><a class="brand" href="#overview"><img src="/mark.svg" alt="" width="44" height="44"><span>Seagreen<small>BY SERENE INTERACTIVE</small></span></a><p class="eyebrow nav-label">Your workspace</p><nav aria-label="Workspace"><button data-page="overview" class="selected"><span data-icon="overview"></span>Overview</button><button data-page="applications"><span data-icon="apps"></span>Applications</button><button data-page="experiments"><span data-icon="chart"></span>Experiments</button><button data-page="efficiency"><span data-icon="leaf"></span>Efficiency</button><button data-page="measurement"><span data-icon="settings"></span>Measurement</button></nav><div class="sidebar-bottom"><span data-icon="leaf"></span><p>A lighter footprint.<br>A clearer picture.</p><small>Understand your device.<br>Make every change count.</small></div></aside>
-<div class="workspace"><header><span id="page-title">Overview</span><div class="header-actions"><span id="connection"><i></i> Connecting locally</span><button class="primary" id="record-button"><span data-icon="record"></span>Record session</button></div></header>
-<main>
-<div id="notice" role="status" hidden></div>
-<section id="overview" class="page">
-<div class="hero"><div><p class="eyebrow">Resource awareness, with intention</p><h1>Know your impact.<br>Find your balance.</h1><p>Live insight into the work your device is doing.</p></div><svg class="contours" viewBox="0 0 340 240" aria-hidden="true"><g id="contour-lines"></g></svg></div>
-<div class="metrics"><article class="panel metric"><div class="metric-label"><span class="eyebrow">System CPU</span><span data-icon="cpu"></span></div><p><strong id="cpu-value">—</strong><span>%</span></p><small>All logical cores · observed counters</small></article><article class="panel metric"><div class="metric-label"><span class="eyebrow">Working memory</span><span data-icon="memory"></span></div><p><strong id="memory-value">—</strong><span>GB</span></p><small>Total minus available memory</small></article><article class="panel metric"><div class="metric-label"><span class="eyebrow">Power</span><span data-icon="bolt"></span></div><p><strong id="power-value">—</strong><span>W</span></p><small id="power-scope">Waiting for a supported power source</small></article></div>
-<article class="panel"><div class="section-top"><div><h2>The last five minutes</h2><p class="subtle" id="chart-caption">System utilization, sampled every two seconds</p></div><div class="segments" aria-label="Chart metric"><button class="active" id="chart-cpu">CPU</button><button id="chart-power">Power</button></div></div><div class="chart-wrap"><canvas id="history-chart" aria-label="System CPU history" role="img"></canvas><div id="chart-empty" hidden>No power readings available.<button class="secondary" data-goto="measurement">View measurement options</button></div></div></article>
-<div class="bottom-grid"><article class="panel"><h2>Where your resources go</h2><div id="top-processes"></div><button class="secondary" data-goto="applications">Explore applications <span data-icon="arrow"></span></button></article><article class="panel insight"><h2>A useful next step</h2><span data-icon="chart"></span><h3 id="insight-title">Start with a baseline.</h3><p id="insight-body">Record a typical task before changing its settings. Repeat it afterward to compare runtime, resource usage, and available energy data.</p><span class="tag" id="platform-tag">Local monitoring</span></article></div>
-</section>
-<section id="applications" class="page" hidden><p class="eyebrow">Understand the workload</p><h1>A clearer view of your apps.</h1><p class="intro">Live process counters. CPU uses 100% for one logical core, so a busy process can exceed 100%.</p><article class="panel"><div class="section-top"><input id="search" type="search" placeholder="Find an application or process" aria-label="Search processes"><label class="sort-label">Sort by <select id="sort"><option value="cpu">CPU</option><option value="memory">Memory</option></select></label><button id="refresh-processes" class="secondary">Refresh list</button></div><div class="table-scroll"><table><thead><tr><th>Process</th><th>PID</th><th>Memory</th><th>Disk I/O</th><th>CPU</th><th>Actions</th></tr></thead><tbody id="process-rows"></tbody></table></div><p class="subtle" id="process-note"></p></article></section>
-<section id="experiments" class="page" hidden><p class="eyebrow">Evidence over assumptions</p><h1>Make every change measurable.</h1><p class="intro">Compare the same workload under consistent conditions. Lower CPU alone is not proof of energy savings.</p><article id="active-recording" class="panel" hidden><span class="tag">Recording</span><h2 id="active-title"></h2><p id="active-stats"></p><button id="finish-recording" class="primary">Finish & save</button></article><article id="comparison" class="panel" hidden></article><article class="panel"><div class="section-top"><h2>Saved locally</h2><button class="secondary" id="new-recording">New recording</button></div><p class="subtle">Choose two sessions to compare. Exports include source labels and missing samples.</p><div id="recordings-list"></div></article></section>
-<section id="efficiency" class="page" hidden><p class="eyebrow">Make room for what matters</p><h1>Put background work in its place.</h1><p class="intro">Launch an explicit command-line task with lower-impact scheduling. Your other applications remain under your control.</p><article class="panel"><h2>Efficiency launcher</h2><form id="job-form"><label>Executable path<input id="executable" required placeholder="Absolute path to an executable or interpreter" autocomplete="off"></label><label>Arguments · one per line, without shell quotes<textarea id="arguments" rows="3" placeholder="path/to/your/script.py"></textarea></label><label class="check"><input id="efficient" type="checkbox" checked> Request efficiency scheduling</label><p class="subtle" id="policy-description">Windows: below-normal priority and EcoQoS where supported. macOS: background policy. Linux: lower scheduling priority. The job may take longer; savings must be measured.</p><div class="form-bottom"><span class="tag">No administrator access</span><button class="primary" type="submit" id="launch-button">Review & launch</button></div></form></article><article class="panel"><div class="section-top"><div><h2 id="job-name">Ready when you are</h2><p class="subtle" id="job-status">No job running</p></div><button class="secondary danger" id="stop-job" hidden>Stop launched process</button></div><p class="subtle" id="job-policy"></p><pre id="job-output" hidden></pre><p class="subtle">Only the most recent 32K characters of output is retained. Interactive commands are not supported. Closing the browser tab leaves the job running. Stopping the Seagreen server requests termination of the launched process.</p></article></section>
-<section id="measurement" class="page" hidden><p class="eyebrow">Know what a number means</p><h1>Transparent by design.</h1><p class="intro">Sources, scope, and limitations stay attached to your data.</p><article class="panel"><h2>Power source</h2><h3 id="source-name">No live power source</h3><p id="source-detail">On Linux, supported and readable RAPL counters provide CPU-package energy. Windows and macOS web monitoring currently show resource data without inferring watts from CPU percentage.</p><p>The native Mac app also supports battery discharge readings on supported MacBooks and an optional Apple powermetrics file connection.</p><span class="tag">Unavailable means unavailable</span></article><article class="panel"><h2>What Seagreen measures</h2><dl><dt>CPU</dt><dd>Counter differences over monotonic elapsed time. Process CPU is per logical core. The first sample and long gaps are excluded.</dd><dt>Memory & disk</dt><dd>Resident memory and disk-byte counters where the operating system permits access. Shared memory may appear in multiple processes.</dd><dt>Energy</dt><dd>Adjacent same-source samples integrated into Wh. Missing readings, source changes, counter resets, and long gaps are excluded. No guessed carbon score.</dd><dt>Privacy</dt><dd>Runs on 127.0.0.1 with a private per-launch access token. No external assets, telemetry, accounts, or cloud storage.</dd></dl></article><article class="panel"><div class="section-top"><h2>Monitoring</h2><button class="secondary" id="pause-monitor">Pause monitoring</button></div><p id="collection-detail">Sampling every 2 seconds. Live chart retains 5 minutes.</p><p class="subtle">Recordings auto-save and stop after two hours. Saved sessions stay on disk until you delete them. Keep the terminal running while using the web UI.</p></article></section>
-</main><footer><span>SEAGREEN 3.0.1</span><a class="update-link" href="https://github.com/serene-interactive/Seagreen/releases/latest" target="_blank" rel="noopener noreferrer">Get updates</a><span>On-device. No account. No telemetry.</span></footer></div>
-<dialog id="record-dialog"><form id="record-form"><p class="eyebrow">An experiment starts here</p><h2>Record a real workload.</h2><p>Keep other apps, power source, and completed work consistent between runs.</p><label>Session name<input id="record-title" maxlength="200" required placeholder="Local model · baseline"></label><label>Notes<textarea id="record-notes" maxlength="4000" rows="2" placeholder="Workload, settings, and conditions"></textarea></label><div class="field-pair"><label>Completed work<input id="record-units" type="number" min="0.0001" step="any" value="1" required></label><label>Unit<input id="record-unit-name" value="task" maxlength="50" required></label></div><p class="subtle">Enter the work you intend to complete, and stop after it finishes. Incomplete runs should not be used to claim savings.</p><div class="form-bottom"><button type="button" class="secondary" id="cancel-recording">Cancel</button><button type="submit" class="primary">Start recording</button></div></form></dialog>
-<dialog id="confirm-dialog"><h2 id="confirm-title"></h2><p id="confirm-body"></p><div class="form-bottom"><button id="confirm-cancel" class="secondary">Cancel</button><button id="confirm-ok" class="primary">Confirm</button></div></dialog>
-</body></html>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Seagreen home">
+      <img src="/mark.svg" alt="" width="40" height="40">
+      <span><strong>Seagreen</strong><small>BY SERENE INTERACTIVE</small></span>
+    </a>
+    <nav class="nav" aria-label="Workspace">
+      <p class="eyebrow">Your workspace</p>
+      <button type="button" data-page="overview" class="nav-item selected"><span class="nav-index">01</span>Overview<span class="nav-icon" data-icon="overview"></span></button>
+      <button type="button" data-page="applications" class="nav-item"><span class="nav-index">02</span>Applications<span class="nav-icon" data-icon="apps"></span></button>
+      <button type="button" data-page="footprint" class="nav-item"><span class="nav-index">03</span>Footprint<span class="nav-icon" data-icon="leaf"></span></button>
+      <button type="button" data-page="experiments" class="nav-item"><span class="nav-index">04</span>Experiments<span class="nav-icon" data-icon="chart"></span></button>
+      <button type="button" data-page="efficiency" class="nav-item"><span class="nav-index">05</span>Efficiency<span class="nav-icon" data-icon="bolt"></span></button>
+      <button type="button" data-page="measurement" class="nav-item"><span class="nav-index">06</span>Measurement<span class="nav-icon" data-icon="settings"></span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <p class="tagline">A lighter footprint.<br><em>A clearer picture.</em></p>
+      <p class="privacy">On-device. No account. No telemetry.</p>
+      <p class="version-line"><span id="sidebar-version">v3.1.0</span> · MIT</p>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-title"><span class="eyebrow" id="page-kicker">01 — Overview</span><strong id="page-title">Overview</strong></div>
+      <div class="topbar-actions">
+        <span id="connection" class="status"><i></i> Connecting locally</span>
+        <button type="button" class="btn-primary" id="record-button"><span data-icon="record"></span>Record session</button>
+      </div>
+    </header>
+    <div id="notice" class="notice" role="status" hidden></div>
+
+    <main id="main">
+      <!-- Overview -->
+      <section id="overview" class="page" aria-labelledby="overview-heading">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow hero-eyebrow">Resource awareness, with intention</p>
+            <h1 id="overview-heading">Know your impact.<br><em>Find your balance.</em></h1>
+            <p class="hero-sub">Live insight into the work your device is doing — measured where possible, estimated only where labelled.</p>
+          </div>
+          <svg class="hero-art" viewBox="0 0 420 280" aria-hidden="true"><g id="hero-contours"></g></svg>
+        </div>
+
+        <div class="metric-grid">
+          <article class="panel metric-card">
+            <div class="metric-head"><span class="eyebrow">System CPU</span><span class="metric-icon" data-icon="cpu"></span></div>
+            <p class="metric-value"><strong id="cpu-value">—</strong><span>%</span></p>
+            <p class="metric-detail" id="cpu-detail">All logical cores · observed counters</p>
+          </article>
+          <article class="panel metric-card">
+            <div class="metric-head"><span class="eyebrow">Working memory</span><span class="metric-icon" data-icon="memory"></span></div>
+            <p class="metric-value"><strong id="memory-value">—</strong><span>GB</span></p>
+            <p class="metric-detail" id="memory-detail">Total minus available memory</p>
+          </article>
+          <article class="panel metric-card">
+            <div class="metric-head"><span class="eyebrow">Power now</span><span class="chip" id="power-kind" hidden>—</span></div>
+            <p class="metric-value"><strong id="power-value">—</strong><span>W</span></p>
+            <p class="metric-detail" id="power-scope">Waiting for a supported power source</p>
+          </article>
+          <article class="panel metric-card">
+            <div class="metric-head"><span class="eyebrow">Carbon rate</span><span class="metric-icon" data-icon="leaf"></span></div>
+            <p class="metric-value"><strong id="carbon-rate-value">—</strong><span>g CO₂e/h</span></p>
+            <p class="metric-detail" id="carbon-rate-detail">Based on the selected grid region</p>
+          </article>
+        </div>
+
+        <div class="grid-2 grid-2-wide">
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <div><h2>The last five minutes</h2><p class="subtle" id="chart-caption">System utilization, sampled every two seconds</p></div>
+              <div class="segmented" role="group" aria-label="Chart metric">
+                <button type="button" id="chart-cpu" class="active" aria-pressed="true">CPU</button>
+                <button type="button" id="chart-power" aria-pressed="false">Power</button>
+                <button type="button" id="chart-carbon" aria-pressed="false">Carbon</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="history-chart" role="img" aria-label="System history chart"></canvas>
+              <div id="chart-tooltip" class="chart-tooltip" hidden></div>
+              <div id="chart-empty" class="chart-empty" hidden>No readings available for this metric yet.<button type="button" class="link-btn" data-goto="footprint">Open footprint settings</button></div>
+            </div>
+          </article>
+
+          <article class="panel session-panel">
+            <div class="panel-head"><h2>This session</h2><button type="button" class="link-btn" data-goto="footprint">Full footprint →</button></div>
+            <div class="session-stats">
+              <div><span class="stat-label">Energy</span><p class="stat-big"><span id="session-energy">—</span><span class="unit">Wh</span></p></div>
+              <div><span class="stat-label">Carbon footprint</span><p class="stat-big"><span id="session-carbon">—</span><span class="unit">g CO₂e</span></p></div>
+            </div>
+            <p class="fine" id="session-meta">Coverage and elapsed time appear after the first readings.</p>
+            <ul class="eq-mini" id="session-equivalents"></ul>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h2>Where your resources go</h2><span class="subtle">by current CPU</span></div>
+            <div id="top-apps" class="top-apps"></div>
+            <button type="button" class="btn-secondary" data-goto="applications">Explore applications <span data-icon="arrow"></span></button>
+          </article>
+          <article class="panel insight">
+            <span class="metric-icon" data-icon="chart"></span>
+            <h2 id="insight-title">Start with a baseline.</h2>
+            <p id="insight-body">Record a typical task before changing its settings. Repeat the same task afterwards to compare runtime, resource use, and available energy data.</p>
+            <span class="chip" id="platform-tag">Local monitoring</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- Applications -->
+      <section id="applications" class="page" hidden aria-labelledby="applications-heading">
+        <header class="page-head">
+          <p class="eyebrow">Understand the workload</p>
+          <h1 id="applications-heading">A clearer view of <em>your apps.</em></h1>
+          <p class="intro">Grouped by application, named from what Windows and the executable itself declare. CPU uses 100% for one logical core, so a process can exceed 100%.</p>
+        </header>
+        <div class="apps-layout">
+          <article class="panel apps-panel">
+            <div class="toolbar">
+              <div class="tabs" role="tablist" aria-label="Application category">
+                <button type="button" class="tab selected" data-filter="app" role="tab">Apps <span class="count" data-count="app">0</span></button>
+                <button type="button" class="tab" data-filter="background" role="tab">Background <span class="count" data-count="background">0</span></button>
+                <button type="button" class="tab" data-filter="dev" role="tab">Developers <span class="count" data-count="dev">0</span></button>
+                <button type="button" class="tab" data-filter="agent" role="tab">Agents <span class="count" data-count="agent">0</span></button>
+                <button type="button" class="tab" data-filter="system" role="tab">System <span class="count" data-count="system">0</span></button>
+                <button type="button" class="tab" data-filter="all" role="tab">All <span class="count" data-count="all">0</span></button>
+              </div>
+              <div class="toolbar-row">
+                <input type="search" id="app-search" placeholder="Find an app, publisher or process" aria-label="Search applications">
+                <label class="sort-label">Sort
+                  <select id="app-sort">
+                    <option value="cpu">CPU</option>
+                    <option value="memory">Memory</option>
+                    <option value="name">Name</option>
+                    <option value="io">Disk I/O</option>
+                  </select>
+                </label>
+                <button type="button" class="btn-ghost" id="refresh-apps">Refresh list</button>
+              </div>
+            </div>
+            <p class="subtle" id="apps-note">Collecting the first sample…</p>
+            <div class="app-head" aria-hidden="true"><span>Application</span><span>Memory</span><span>Disk I/O</span><span>CPU</span></div>
+            <div id="app-list" class="app-list" role="list"></div>
+            <div id="app-empty" class="empty" hidden>No matching applications.</div>
+          </article>
+          <aside class="panel app-detail" id="app-detail" aria-live="polite"></aside>
+        </div>
+      </section>
+
+      <!-- Footprint -->
+      <section id="footprint" class="page" hidden aria-labelledby="footprint-heading">
+        <header class="page-head">
+          <p class="eyebrow">Evidence over assumptions</p>
+          <h1 id="footprint-heading">Every number, <em>with its source.</em></h1>
+          <p class="intro">Energy, carbon and relatable equivalents stay separate: measured hardware counters first, a labelled CPU-load estimate otherwise, and a grid intensity that names its dataset and year.</p>
+        </header>
+        <div class="grid-2">
+          <article class="panel">
+            <div class="panel-head"><h2>This session</h2><span class="chip" id="fp-kind" hidden>—</span></div>
+            <div class="session-stats">
+              <div><span class="stat-label">Energy since launch</span><p class="stat-big"><span id="fp-energy">—</span><span class="unit">Wh</span></p><p class="fine" id="fp-energy-note"></p></div>
+              <div><span class="stat-label">Carbon footprint</span><p class="stat-big"><span id="fp-carbon">—</span><span class="unit">g CO₂e</span></p><p class="fine" id="fp-carbon-note"></p></div>
+            </div>
+            <dl class="kv">
+              <div><dt>Power now</dt><dd id="fp-power">—</dd></div>
+              <div><dt>Average power</dt><dd id="fp-avg">—</dd></div>
+              <div><dt>Power coverage</dt><dd id="fp-coverage">—</dd></div>
+              <div><dt>Session time</dt><dd id="fp-elapsed">—</dd></div>
+            </dl>
+            <p class="fine" id="fp-disclosure"></p>
+          </article>
+          <article class="panel">
+            <h2>Power source</h2>
+            <div class="field">
+              <label for="power-profile">Estimate profile</label>
+              <select id="power-profile">
+                <option value="auto">Auto — laptop profile on battery-equipped devices, desktop otherwise</option>
+                <option value="laptop">Laptop CPU estimate (2.5–35 W)</option>
+                <option value="desktop">Desktop CPU estimate (8–95 W)</option>
+                <option value="off">Off — only measured hardware sources</option>
+              </select>
+            </div>
+            <p class="source-now" id="power-source-detail">Waiting for the first sample.</p>
+            <p class="fine">Measured sources always win: Linux RAPL package counters, or a discharging Windows battery (whole device) while unplugged. Without one, the CPU-load model estimates <em>CPU package</em> power from total CPU load; it is not a sensor reading and does not include the display, drives or GPU.</p>
+          </article>
+        </div>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Grid region</h2><p class="subtle">Carbon footprint = energy × the grid's CO₂e intensity.</p></div>
+          </div>
+          <div class="grid-region">
+            <div class="field">
+              <label for="region-select">Grid region</label>
+              <select id="region-select"><option value="auto">Auto-detect from locale and timezone</option></select>
+              <p class="fine">Subregion-level data beats a national average. You can pick one directly.</p>
+            </div>
+            <div class="intensity-box">
+              <span class="stat-label">Intensity</span>
+              <p class="stat-big"><span id="region-intensity">—</span><span class="unit">g CO₂e/kWh</span></p>
+              <p class="fine" id="region-meta"></p>
+            </div>
+          </div>
+          <p class="fine" id="region-note"></p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><h2>Eco-equivalents</h2><span class="chip">Illustrative</span></div>
+          <div id="equivalents" class="eq-grid"></div>
+          <p class="fine">Rough comparisons using average assumptions listed under each figure. They turn small numbers into intuition; they are not measurements of your device.</p>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><h2>README badge</h2><span class="chip">Static snapshot</span></div>
+          <div class="badge-row">
+            <div id="badge-preview" class="badge-preview" aria-hidden="true"></div>
+            <div class="badge-copy">
+              <label for="badge-markdown" class="sr-only">Badge Markdown</label>
+              <input id="badge-markdown" readonly aria-label="Badge Markdown">
+              <button type="button" class="btn-secondary" id="badge-copy">Copy Markdown</button>
+            </div>
+          </div>
+          <p class="fine">A shields.io static badge showing this session's estimated carbon rate. Seagreen uploads nothing; the image is fetched by whatever renders the README. For a real project baseline, use a recording instead of a live snapshot.</p>
+        </article>
+      </section>
+
+      <!-- Experiments -->
+      <section id="experiments" class="page" hidden aria-labelledby="experiments-heading">
+        <header class="page-head">
+          <p class="eyebrow">Evidence over assumptions</p>
+          <h1 id="experiments-heading">Make every change <em>measurable.</em></h1>
+          <p class="intro">Compare the same workload under consistent conditions. Lower CPU alone is not proof of energy savings.</p>
+        </header>
+        <article id="active-recording" class="panel" hidden>
+          <div class="panel-head"><div><span class="chip measured">Recording</span><h2 id="active-title"></h2><p class="subtle" id="active-stats"></p></div><button type="button" class="btn-primary" id="finish-recording">Finish &amp; save</button></div>
+        </article>
+        <article id="comparison" class="panel" hidden></article>
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Saved locally</h2><p class="subtle">Choose two sessions to compare. Open exports to review data outside Seagreen.</p></div>
+            <button type="button" class="btn-secondary" id="new-recording">New recording</button>
+          </div>
+          <div id="recordings-list"></div>
+        </article>
+      </section>
+
+      <!-- Efficiency -->
+      <section id="efficiency" class="page" hidden aria-labelledby="efficiency-heading">
+        <header class="page-head">
+          <p class="eyebrow">Make room for what matters</p>
+          <h1 id="efficiency-heading">Put background work <em>in its place.</em></h1>
+          <p class="intro">Launch an explicit command-line task with lower-impact scheduling. Your other applications stay under your control.</p>
+        </header>
+        <article class="panel">
+          <h2>Efficiency launcher</h2>
+          <form id="job-form" class="stack">
+            <label>Executable path<input id="executable" required placeholder="Absolute path to an executable or interpreter" autocomplete="off"></label>
+            <label>Arguments · one per line, without shell quotes<textarea id="arguments" rows="3" placeholder="path/to/your/script.py"></textarea></label>
+            <label class="check"><input id="efficient" type="checkbox" checked> Request efficiency scheduling</label>
+            <p class="fine" id="policy-description">Windows: below-normal priority and EcoQoS where supported. macOS: background policy. Linux: lower scheduling priority. The job may take longer; savings must be measured.</p>
+            <div class="form-bottom"><span class="chip">No administrator access</span><button type="submit" class="btn-primary" id="launch-button">Review &amp; launch</button></div>
+          </form>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2 id="job-name">Ready when you are</h2><p class="subtle" id="job-status">No job running</p></div>
+            <button type="button" class="btn-danger" id="stop-job" hidden>Stop launched process</button>
+          </div>
+          <p class="fine" id="job-policy"></p>
+          <pre id="job-output" hidden></pre>
+          <p class="fine">Only the most recent 32K characters of output are retained. Interactive commands are not supported. Closing the browser tab leaves the job running; stopping the Seagreen server requests termination of the launched process.</p>
+        </article>
+      </section>
+
+      <!-- Measurement -->
+      <section id="measurement" class="page" hidden aria-labelledby="measurement-heading">
+        <header class="page-head">
+          <p class="eyebrow">Know what a number means</p>
+          <h1 id="measurement-heading">Transparent <em>by design.</em></h1>
+          <p class="intro">Sources, scope and limitations stay attached to your data. Nothing here is inferred silently.</p>
+        </header>
+        <div class="two-col">
+          <article class="panel">
+            <h2>Power &amp; estimates</h2>
+            <dl class="glossary">
+              <div><dt>Measured</dt><dd>Linux RAPL package counters, or a discharging Windows battery via <code>CallNtPowerInformation</code> when unplugged (whole-device). Readings are labelled <em>measured</em>.</dd></div>
+              <div><dt>Estimated</dt><dd>When no measured source answers, the CPU-load model computes <code>idle + (max − idle) × CPU%</code> for the CPU package using the chosen profile. Shown as <em>estimated</em> everywhere.</dd></div>
+              <div><dt>App energy</dt><dd>Apportioned by each app's share of current CPU load. Useful for comparison, not per-app metering.</dd></div>
+              <div><dt>Integration</dt><dd>Adjacent same-source samples are integrated trapezoidally into Wh. Gaps beyond 15 seconds, missing readings and invalid counters add nothing.</dd></div>
+            </dl>
+          </article>
+          <article class="panel">
+            <h2>Carbon &amp; grid data</h2>
+            <dl class="glossary">
+              <div><dt>Country averages</dt><dd>Annual carbon intensity of electricity from Our World in Data, based on Ember (latest year per country, g CO₂e/kWh).</dd></div>
+              <div><dt>U.S. subregions</dt><dd>EPA eGRID2023 subregion total output CO₂e rates (lb/MWh converted to g/kWh) for all 27 subregions.</dd></div>
+              <div><dt>Live (Great Britain)</dt><dd>When the selected region is the United Kingdom, the current national intensity is requested every 30 minutes from the Carbon Intensity API. No usage data is sent. Other regions use their annual average.</dd></div>
+              <div><dt>Auto-detect</dt><dd>Region is guessed from locale and timezone only. Change it on the Footprint page if it is wrong.</dd></div>
+            </dl>
+          </article>
+          <article class="panel">
+            <h2>Application names &amp; grouping</h2>
+            <dl class="glossary">
+              <div><dt>Names</dt><dd>Friendly names come from executable version metadata (FileDescription / ProductName), curated mappings, or the script/module name for Python, Node.js, Java and .NET workloads.</dd></div>
+              <div><dt>Grouping</dt><dd>Processes sharing an application executable or app bundle become one application row. Dev runtimes group by script or module; agents match known harness patterns and are a heuristic, not proof.</dd></div>
+              <div><dt>Categories</dt><dd>System files live under <em>System</em>; windowed or bundled apps under <em>Apps</em>; runtimes and shells under <em>Developers</em>; matched harnesses under <em>Agents</em>; the rest under <em>Background</em>.</dd></div>
+            </dl>
+          </article>
+          <article class="panel">
+            <h2>Privacy &amp; security</h2>
+            <dl class="glossary">
+              <div><dt>Loopback only</dt><dd>Runs on 127.0.0.1 with a private per-launch token. API requests require the token; pages reject foreign hosts, origins and cross-site requests.</dd></div>
+              <div><dt>No remote assets</dt><dd>Pages, scripts, styles and bundled fonts are served locally under a strict CSP. No accounts, analytics or telemetry.</dd></div>
+              <div><dt>Controls</dt><dd>Quit and Force quit validate PID + start time, refuse protected processes, and ask for confirmation. Only the selected process is targeted.</dd></div>
+              <div><dt>Local data</dt><dd>Recordings and settings stay on this device until you export or delete them.</dd></div>
+            </dl>
+          </article>
+        </div>
+        <article class="panel">
+          <div class="panel-head">
+            <div><h2>Monitoring</h2><p class="subtle" id="collection-detail">Sampling every 2 seconds. The live chart keeps five minutes.</p></div>
+            <button type="button" class="btn-secondary" id="pause-monitor">Pause monitoring</button>
+          </div>
+          <p class="fine">Recordings auto-save and stop after two hours. They compare only when both use the same power source, the same work unit, the same device and at least 90% power coverage. Keep the terminal running while using the dashboard.</p>
+          <p class="fine mono">Seagreen <span id="measurement-version">3.1.0</span> · Python dashboard · same data model as the native macOS app</p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>SEAGREEN <span id="footer-version">3.1.0</span></span>
+      <a class="update-link" href="https://github.com/serene-interactive/Seagreen/releases/latest" target="_blank" rel="noopener noreferrer">Get updates</a>
+      <span>On-device. No account. No telemetry.</span>
+    </footer>
+  </div>
+</div>
+
+<dialog id="record-dialog" class="modal">
+  <form id="record-form" method="dialog">
+    <p class="eyebrow">An experiment starts here</p>
+    <h2>Record a real workload.</h2>
+    <p class="subtle">Keep other apps, power source and completed work consistent between runs.</p>
+    <label>Session name<input id="record-title" maxlength="200" required placeholder="Local model · baseline"></label>
+    <label>Notes<textarea id="record-notes" maxlength="4000" rows="2" placeholder="Workload, settings and conditions"></textarea></label>
+    <div class="field-pair">
+      <label>Completed work<input id="record-units" type="number" min="0.0001" step="any" value="1" required></label>
+      <label>Unit<input id="record-unit-name" value="task" maxlength="50" required></label>
+    </div>
+    <p class="fine">Enter the work you intend to complete, and stop after it finishes. Energy comparisons require matching sources and at least 90% power coverage.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" id="cancel-recording">Cancel</button>
+      <button type="submit" class="btn-primary">Start recording</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="modal modal-small">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-body" class="subtle"></p>
+  <div class="modal-actions">
+    <button type="button" id="confirm-cancel" class="btn-secondary">Cancel</button>
+    <button type="button" id="confirm-ok" class="btn-primary danger">Confirm</button>
+  </div>
+</dialog>
+
+<div id="toast-root" class="toast-root" aria-live="polite"></div>
+</body>
+</html>
