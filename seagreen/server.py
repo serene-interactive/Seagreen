@@ -13,7 +13,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import psutil
 
@@ -22,6 +22,7 @@ from .apps import group_processes
 from .carbon import (CarbonModel, REGIONS, SOURCES, carbon_grams, detect_region_id,
                      equivalents, region_catalog)
 from .control import control_process, PROTECTED
+from .greenmode import GREEN as green_mode
 from .jobs import JobManager
 from .monitor import Monitor
 
@@ -63,8 +64,12 @@ class DashboardServer(ThreadingHTTPServer):
             finally:
                 super().server_close()
 
-    def state(self):
+    def state(self, app_id=None, process_key=None):
         snapshot = self.monitor.snapshot()
+        if app_id:
+            snapshot['appHistory'] = self.monitor.history_for_app(app_id)
+        if process_key:
+            snapshot['processHistory'] = self.monitor.history_for_process(process_key)
         settings = self.monitor.settings.snapshot()
         carbon = self.carbon.region(settings.get('region', 'auto'))
         sample = snapshot.get('sample')
@@ -76,6 +81,7 @@ class DashboardServer(ThreadingHTTPServer):
                 process['protected'] = (process['pid'] in protected_pids or process['pid'] <= 1
                                         or process['name'].lower() in PROTECTED)
                 process['seagreen'] = process['pid'] == self_pid
+                process['green'] = green_mode.is_green(process['pid'], process['created'])
             snapshot['apps'] = group_processes(sample['processes'], app_energy)
         else:
             snapshot['apps'] = []
@@ -160,11 +166,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return None
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        split = urlsplit(self.path)
+        path = split.path
         if not self.allowed(path.startswith('/api/')):
             return
         if path == '/api/state':
-            self.reply(200, self.server.state())
+            query = parse_qs(split.query)
+            app_id = (query.get('app') or [None])[0]
+            process_key = (query.get('process') or [None])[0]
+            if isinstance(app_id, str) and len(app_id) > 600:
+                app_id = None
+            if isinstance(process_key, str) and (not all(ch.isdigit() or ch in '.:' for ch in process_key) or len(process_key) > 64):
+                process_key = None
+            self.reply(200, self.server.state(app_id, process_key))
         elif path == '/api/recordings':
             self.reply(200, self.server.monitor.recordings())
         elif path == '/api/regions':
@@ -243,6 +257,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 result = {'settings': settings, 'carbon': self.server.carbon.region(settings['region'])}
             elif path == '/api/process/control':
                 result = control_process(payload.get('pid'), payload.get('created'), payload.get('mode'))
+            elif path == '/api/process/green':
+                enabled = payload.get('enabled')
+                if not isinstance(enabled, bool):
+                    raise ValueError('Choose enable or disable.')
+                if enabled:
+                    result = green_mode.enable(payload.get('pid'), payload.get('created'))
+                else:
+                    result = green_mode.disable(payload.get('pid'), payload.get('created'))
             elif path == '/api/job/launch':
                 result = self.server.jobs.launch(payload.get('executable'), payload.get('arguments', []), payload.get('efficient', True))
             elif path == '/api/job/stop':

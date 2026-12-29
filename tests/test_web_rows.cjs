@@ -26,7 +26,7 @@ function proc(pid, appName, cpu, created = 1000) {
   return {
     pid, created, name: appName + '.exe', cpu, memory: 100 * 1024 * 1024, readRate: 0, writeRate: 0,
     exe: `C:\\Apps\\${appName}\\${appName}.exe`, cmd: '', title: '', app: appName, appId: 'app:' + appName,
-    company: appName + ' Inc.', category: 'app', runtime: null, protected: false, seagreen: false
+    company: appName + ' Inc.', category: 'app', runtime: null, protected: false, seagreen: false, green: false
   };
 }
 function group(id, appName, processes, category, overrides = {}) {
@@ -100,7 +100,40 @@ const makeRecord = (id, title, energyWh, started, ended, extra = {}) => ({
       const request = route.request();
       const url = new URL(request.url());
       const name = url.pathname;
-      if (name === '/api/state') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(state) });
+      if (name === '/api/state') {
+        const responseState = { ...state };
+        const appParam = url.searchParams.get('app');
+        const processParam = url.searchParams.get('process');
+        const historyFor = (appId, processKey) => {
+          const app = (state.apps || []).find(item => item.id === appId);
+          if (!app) return [];
+          const list = processKey ? app.processes.filter(process => `${process.pid}:${process.created}` === processKey) : app.processes;
+          if (!list.length) return [];
+          const now = nowSeconds();
+          const points = [];
+          for (let i = 5; i >= 0; i--) {
+            const factor = 1 - i * 0.08;
+            const cpu = list.reduce((sum, process) => sum + (process.cpu || 0), 0) * factor;
+            const memory = list.reduce((sum, process) => sum + (process.memory || 0), 0);
+            points.push({ date: now - i * 2, cpu, memory, watts: cpu * 0.08 });
+          }
+          return points;
+        };
+        if (appParam) responseState.appHistory = { id: appParam, points: historyFor(appParam, null) };
+        if (processParam) responseState.processHistory = { key: processParam, points: historyFor(appParam || (state.apps || []).find(app => app.processes.some(p => `${p.pid}:${p.created}` === processParam))?.id, processParam) };
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(responseState) });
+      }
+      if (name === '/api/process/green' && request.method() === 'POST') {
+        const body = JSON.parse(request.postData() || '{}');
+        posted.push({ path: name, body });
+        let updated = false;
+        for (const app of state.apps || []) {
+          for (const process of app.processes || []) {
+            if (process.pid === body.pid && process.created === body.created) { process.green = !!body.enabled; updated = true; }
+          }
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, green: !!body.enabled, message: updated ? 'Green Mode updated.' : 'Process unavailable.' }) });
+      }
       if (name === '/api/regions') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ regions: REGIONS, sources: {}, detected: 'usa' }) });
       if (name === '/api/recordings') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(records) });
       if (name === '/api/settings' && request.method() === 'POST') {
@@ -160,21 +193,54 @@ const makeRecord = (id, title, energyWh, started, ended, extra = {}) => ({
     assert.deepEqual(await visibleCpu(), ['5.0%', '10.0%']);
     assert.equal(await page.locator('#app-list .app-row:not([hidden])').first().evaluate(node => node === document.querySelector('#app-list .app-row:not([hidden])')), true);
 
-    // Detail panel: identity, protected action, estimates.
+    // Detail panel: identity, live telemetry chart, protected actions, estimates.
     await page.locator('#app-list .app-row:not([hidden])').first().click();
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(350);
     assert.equal(await page.locator('#app-detail .detail-title h2').textContent(), 'App One');
     assert.equal(await page.locator('#app-detail .process-row').count(), 2);
-    assert.equal(await page.locator('#app-detail .process-row').nth(0).locator('button').first().isDisabled(), false);
-    assert.equal(await page.locator('#app-detail .process-row').nth(1).locator('button').first().isDisabled(), true);
+    assert.equal(await page.locator('#app-detail .process-row').nth(0).locator('.process-actions button').first().isDisabled(), false);
+    assert.equal(await page.locator('#app-detail .process-row').nth(1).locator('.process-actions button').first().isDisabled(), true);
     assert.match(await page.locator('#app-detail .detail-stats').textContent(), /Wh/);
+    assert.equal(await page.locator('#app-detail .detail-chart-card').count(), 1);
+    await page.waitForFunction(() => /now /.test(document.querySelector('#app-detail .detail-chart-stats').textContent));
+    assert.equal(await page.locator('#app-detail .detail-chart-title strong').textContent(), 'Application telemetry');
+    await page.locator('#app-detail .detail-chart-head .segmented button').nth(2).click();
+    await page.waitForFunction(() => /GB/.test(document.querySelector('#app-detail .detail-chart-stats').textContent));
+    await page.locator('#app-detail .detail-chart-head .segmented button').nth(0).click();
+
+    // Selecting a process charts that process and offers a way back.
+    await page.locator('#app-detail .process-info').first().click();
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator('#app-detail .detail-chart-title strong').textContent(), 'Process telemetry');
+    assert.equal(await page.locator('#app-detail .detail-back').count(), 1);
+    assert.equal(await page.locator('#app-detail .process-row.selected-process').count(), 1);
+    await page.waitForFunction(() => /now /.test(document.querySelector('#app-detail .detail-chart-stats').textContent));
+    await page.click('#app-detail .detail-back');
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator('#app-detail .detail-chart-title strong').textContent(), 'Application telemetry');
+
+    // Green Mode is an explicit, reversible action for an unprotected process.
+    await page.locator('#app-detail .process-row').first().locator('.process-action.green').click();
+    await page.waitForSelector('#confirm-dialog[open]');
+    assert.match(await page.locator('#confirm-title').textContent(), /Enable Green Mode/);
+    await page.click('#confirm-ok');
+    await page.waitForTimeout(350);
+    assert.equal(posted.some(item => item.path === '/api/process/green' && item.body.enabled === true), true);
+    assert.equal(await page.locator('#app-detail .process-row').first().locator('.process-action.green').textContent(), 'Restore');
+    assert.equal(await page.locator('#app-detail .chip.green-mode').count(), 1);
+    await page.locator('#app-detail .process-row').first().locator('.process-action.green').click();
+    await page.waitForSelector('#confirm-dialog[open]');
+    await page.click('#confirm-ok');
+    await page.waitForTimeout(350);
+    assert.equal(posted.some(item => item.path === '/api/process/green' && item.body.enabled === false), true);
+    assert.equal(await page.locator('#app-detail .process-row').first().locator('.process-action.green').textContent(), 'Green mode');
 
     // Stopped rows stay until refresh, then are cleared and re-ordered.
     state = makeState(baseApps.slice(1), { settings: state.settings, carbon: state.carbon });
     await page.evaluate(() => refresh());
     await page.waitForTimeout(300);
     assert.equal(await page.locator('#app-list .app-row:not([hidden]).stopped .app-cpu').first().textContent(), 'Stopped');
-    assert.equal(await page.locator('#app-detail .process-row button').first().isDisabled(), true);
+    assert.equal(await page.locator('#app-detail .process-actions button').first().isDisabled(), true);
     await page.click('#refresh-apps');
     await page.waitForTimeout(150);
     assert.deepEqual(await visibleNames(), ['App Two']);

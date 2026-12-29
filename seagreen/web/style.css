@@ -173,7 +173,17 @@ main { padding: 26px 34px 42px; flex: 1; min-width: 0; }
 .panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 22px 24px; min-width: 0; box-shadow: var(--shadow);
+  transition: border-color 0.18s ease;
 }
+.panel:hover { border-color: #bcc4b6; }
+.page:not([hidden]) > * { animation: rise 0.28s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
+.btn-primary.recording { background: var(--green); }
+.topbar-title #page-kicker { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; }
 .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
 .panel-head h2 { margin-bottom: 4px; }
 .subtle { color: var(--muted); font-size: 12px; margin: 0; }
@@ -316,6 +326,29 @@ select { cursor: pointer; }
 .detail-stat small { display: block; font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
 .detail-section-title { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 16px 0 8px; }
 .process-list { display: flex; flex-direction: column; gap: 6px; }
+.detail-chart-card { background: var(--surface-2); border-radius: 14px; padding: 12px 13px 9px; margin-bottom: 14px; }
+.detail-chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.detail-chart-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.detail-chart-title strong { font-size: 12px; font-weight: 600; }
+.detail-chart-title .subtle { font-size: 10.5px; overflow-wrap: anywhere; }
+.segmented.small { padding: 2px; }
+.segmented.small button { padding: 4px 9px; font-size: 10px; }
+.detail-chart-wrap { position: relative; height: 142px; }
+.detail-chart-wrap canvas { width: 100%; height: 100%; }
+.chart-empty.small { background: rgba(238, 238, 226, 0.82); font-size: 11px; gap: 0; }
+.detail-chart-foot { display: flex; align-items: center; gap: 10px; min-height: 18px; margin-top: 2px; }
+.detail-chart-stats { margin: 0 0 0 auto; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.detail-back { font-size: 10.5px; }
+.process-actions { display: flex; gap: 4px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+button.process-info { text-align: left; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; border-radius: 7px; }
+button.process-info:hover strong { color: var(--green); }
+.process-row.selected-process { border-color: rgba(33, 105, 80, 0.5); background: var(--green-bg); }
+.process-row.is-green { border-left: 3px solid var(--green); }
+.chip.green-mode { color: var(--green); border-color: rgba(33, 105, 80, 0.3); background: var(--green-bg); }
+.process-action.green { color: var(--green); border-color: rgba(33, 105, 80, 0.28); }
+.process-action.green:hover:not(:disabled) { background: var(--green-bg); }
+.process-action.green.active { background: var(--green); color: var(--paper); border-color: var(--green); }
+.process-action.green.active:hover:not(:disabled) { background: var(--green-bright); }
 .process-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line-soft); border-radius: 11px; background: rgba(255, 253, 247, 0.55); }
 .process-info { flex: 1; min-width: 0; }
 .process-info strong { display: block; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -453,6 +486,8 @@ select { cursor: pointer; }
   .glossary div { grid-template-columns: 1fr; gap: 2px; }
   .field-pair { grid-template-columns: 1fr; }
   .record-actions { margin-left: 0; }
+  .detail-chart-head { flex-wrap: wrap; }
+  .detail-chart-foot { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *:before, *:after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

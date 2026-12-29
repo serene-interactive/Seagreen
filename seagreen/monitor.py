@@ -68,6 +68,9 @@ class Monitor:
         self.started_wall = time.time()
         self.started_monotonic = time.monotonic()
         self.app_energy = {}
+        self.app_history = {}
+        self.app_history_seen = {}
+        self.process_history = {}
         self.power_reader = PowerSource(self.settings)
         self.error = None
         self.thread = None
@@ -167,15 +170,28 @@ class Monitor:
         cpu = psutil.cpu_percent(None) if 0 < elapsed <= 15 else None
         power = self.power_reader.read(now, cpu)
         self.session_energy.add(now, power)
-        if power and 0 < elapsed <= 15:
-            total_cpu = sum(max(0.0, p['cpu']) for p in processes if isinstance(p.get('cpu'), (int, float)))
-            if total_cpu > 0:
-                for process in processes:
-                    usage = process.get('cpu')
-                    if isinstance(usage, (int, float)) and usage > 0:
-                        app_id = process.get('appId') or process['name']
-                        self.app_energy[app_id] = self.app_energy.get(app_id, 0.0) + power['watts'] * (usage / total_cpu) * elapsed / 3600
         timestamp = time.time()
+        total_cpu = sum(max(0.0, p['cpu']) for p in processes if isinstance(p.get('cpu'), (int, float)))
+        process_points = []
+        app_points = {}
+        for process in processes:
+            usage = process.get('cpu')
+            numeric_usage = usage if isinstance(usage, (int, float)) and math.isfinite(usage) and usage > 0 else 0.0
+            share = (numeric_usage / total_cpu) if total_cpu > 0 else 0.0
+            watts = (power['watts'] * share) if (power and share > 0) else None
+            memory_bytes = process.get('memory') or 0
+            app_id = process.get('appId') or process['name']
+            process_key = '%s:%s' % (process['pid'], process['created'])
+            process_points.append((process_key, {
+                'date': timestamp,
+                'cpu': usage if isinstance(usage, (int, float)) and math.isfinite(usage) else None,
+                'memory': memory_bytes, 'watts': watts}))
+            bucket = app_points.setdefault(app_id, {'cpu': None, 'memory': 0, 'watts': None})
+            if isinstance(usage, (int, float)) and math.isfinite(usage):
+                bucket['cpu'] = (bucket['cpu'] or 0.0) + max(0.0, usage)
+            bucket['memory'] += memory_bytes
+            if watts is not None:
+                bucket['watts'] = (bucket['watts'] or 0.0) + watts
         point = {'date': timestamp, 'cpu': cpu, 'memoryGB': (memory.total - memory.available) / 1024**3,
                  'watts': power['watts'] if power else None, 'powerKey': power['key'] if power else None}
         sample = {'date': timestamp, 'cpu': cpu, 'memory': memory.total - memory.available,
@@ -185,6 +201,37 @@ class Monitor:
                   'inaccessible': inaccessible, 'platform': platform.system(), 'cores': psutil.cpu_count(),
                   'collectionMS': (time.monotonic() - now) * 1000}
         with self.lock:
+            if power and 0 < elapsed <= 15 and total_cpu > 0:
+                for process in processes:
+                    usage = process.get('cpu')
+                    if isinstance(usage, (int, float)) and usage > 0:
+                        app_id = process.get('appId') or process['name']
+                        self.app_energy[app_id] = self.app_energy.get(app_id, 0.0) + power['watts'] * (usage / total_cpu) * elapsed / 3600
+            current_process_keys = set()
+            for process_key, point_data in process_points:
+                current_process_keys.add(process_key)
+                history = self.process_history.get(process_key)
+                if history is None:
+                    history = deque(maxlen=150)
+                    self.process_history[process_key] = history
+                history.append(point_data)
+            for app_id, bucket in app_points.items():
+                history = self.app_history.get(app_id)
+                if history is None:
+                    history = deque(maxlen=150)
+                    self.app_history[app_id] = history
+                history.append({'date': timestamp, 'cpu': bucket['cpu'], 'memory': bucket['memory'], 'watts': bucket['watts']})
+                self.app_history_seen[app_id] = timestamp
+            for key in [key for key, points in self.process_history.items()
+                        if key not in current_process_keys and (not points or timestamp - points[-1]['date'] > 120)]:
+                del self.process_history[key]
+            for app_id in [app_id for app_id, seen in self.app_history_seen.items() if timestamp - seen > 600]:
+                self.app_history_seen.pop(app_id, None)
+                self.app_history.pop(app_id, None)
+            if len(self.app_history_seen) > 200:
+                for app_id, _ in sorted(self.app_history_seen.items(), key=lambda item: item[1])[:len(self.app_history_seen) - 200]:
+                    self.app_history_seen.pop(app_id, None)
+                    self.app_history.pop(app_id, None)
             self.latest = sample
             self.history.append(point)
             self.error = None
@@ -211,6 +258,16 @@ class Monitor:
                                               'energyWh': self.session_energy.wh,
                                               'coveredSeconds': self.session_energy.covered_seconds,
                                               'keys': list(self.session_energy.keys)}})
+
+    def history_for_app(self, app_id):
+        with self.lock:
+            points = self.app_history.get(app_id)
+            return {'id': app_id, 'points': [dict(point) for point in points]} if points is not None else {'id': app_id, 'points': []}
+
+    def history_for_process(self, process_key):
+        with self.lock:
+            points = self.process_history.get(process_key)
+            return {'key': process_key, 'points': [dict(point) for point in points]} if points is not None else {'key': process_key, 'points': []}
 
     def start_recording(self, title, notes='', units=1, unit_name='task', region=None, intensity=None):
         if not isinstance(title, str) or len(title) > 200 or not isinstance(notes, str) or len(notes) > 4000:

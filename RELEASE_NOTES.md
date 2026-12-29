@@ -2,6 +2,9 @@
 
 - Rebuilt local dashboard with Serene Interactive's editorial identity (Instrument Serif + DM Sans, bundled locally; no remote assets).
 - New **Applications** browser: friendly names from Windows version metadata, application grouping, category tabs (Apps, Background, Developers, Agents, System), search, sort and stable rows; per-process Quit / Force quit with confirmation.
+- **Live telemetry graph** for the selected application or any selected process inside it (CPU / Power / Memory, five-minute window, hover values, avg and peak), served from compact in-memory histories.
+- **Green Mode restored and reversible**: per-process Enable / Restore (idle priority + single CPU core, original values restored on disable), confirmation dialog, green chips/borders in the list, CLI `/green`, `/ungreen`, `/green-list` and `seagreen green|ungreen` commands.
+- UI polish: cleaner top-bar labels, subtle transitions, styled scrollbars, accessible process rows, tick alignment, recording-state button.
 - New **Footprint** page: session energy and carbon with provenance chips, CPU-load estimate profiles, grid region picker (Our World in Data / Ember countries + all 27 U.S. EPA eGRID2023 subregions), source-dated intensity, eco-equivalents with assumptions, README badge snippet.
 - New **Measurement** page documenting power sources, estimates, grid data, naming, privacy and controls.
 - Measured power: Linux RAPL CPU packages; Windows whole-device battery discharge via `CallNtPowerInformation` when unplugged. When no measured source answers, a labelled CPU-load estimate (laptop/desktop profiles) is used unless turned off.

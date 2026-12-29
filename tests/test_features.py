@@ -1,5 +1,6 @@
 import http.client
 import json
+import os
 import tempfile
 import threading
 import time
@@ -193,6 +194,76 @@ class RunnerTests(unittest.TestCase):
             self.assertLess(report['durationSeconds'], 4.0)
 
 
+class HistoryAndGreenTests(unittest.TestCase):
+    def test_live_app_and_process_histories(self):
+        import os
+        from seagreen.monitor import Monitor
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = Monitor(Path(directory) / 'recordings')
+            monitor.sample()
+            time.sleep(0.15)
+            monitor.sample()
+            sample = monitor.snapshot()['sample']
+            own = next(process for process in sample['processes'] if process['pid'] == os.getpid())
+            process_key = '%s:%s' % (own['pid'], own['created'])
+            process_history = monitor.history_for_process(process_key)
+            self.assertEqual(process_history['key'], process_key)
+            self.assertGreaterEqual(len(process_history['points']), 2)
+            self.assertIn('watts', process_history['points'][-1])
+            app_history = monitor.history_for_app(own['appId'])
+            self.assertEqual(app_history['id'], own['appId'])
+            self.assertGreaterEqual(len(app_history['points']), 2)
+            self.assertIn('memory', app_history['points'][-1])
+            self.assertEqual(monitor.history_for_app('missing')['points'], [])
+
+    @unittest.skipIf(hasattr(os, 'geteuid') and os.geteuid() == 0, 'Root processes are protected')
+    def test_green_mode_changes_and_restores(self):
+        import os
+        import subprocess
+        import sys
+        import psutil
+        from seagreen.greenmode import GREEN
+        child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+        try:
+            proc = psutil.Process(child.pid)
+            created = proc.create_time()
+            before_nice = proc.nice()
+            try:
+                before_affinity = proc.cpu_affinity()
+            except (AttributeError, NotImplementedError, psutil.Error):
+                before_affinity = None
+            result = GREEN.enable(child.pid, created)
+            self.assertTrue(result['green'])
+            self.assertTrue(GREEN.is_green(child.pid, created))
+            after_nice = proc.nice()
+            self.assertNotEqual(after_nice, before_nice)
+            if hasattr(psutil, 'IDLE_PRIORITY_CLASS'):
+                self.assertEqual(after_nice, psutil.IDLE_PRIORITY_CLASS)
+            else:
+                self.assertEqual(after_nice, 19)
+            if before_affinity and len(before_affinity) > 1:
+                self.assertEqual(proc.cpu_affinity(), [before_affinity[0]])
+            rows = GREEN.status()
+            self.assertTrue(any(row['pid'] == child.pid for row in rows))
+            restored = GREEN.disable(child.pid, created)
+            self.assertFalse(restored['green'])
+            self.assertFalse(GREEN.is_green(child.pid, created))
+            if 'could not be restored' in restored['message']:
+                self.assertTrue(restored['ok'])
+            else:
+                self.assertEqual(proc.nice(), before_nice)
+                if before_affinity is not None:
+                    self.assertEqual(proc.cpu_affinity(), before_affinity)
+            with self.assertRaises(ValueError):
+                GREEN.enable(os.getpid(), psutil.Process().create_time())
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=5)
+            with GREEN.lock:
+                GREEN.active.clear()
+
+
 class ServerFeatureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -264,6 +335,60 @@ class ServerFeatureTests(unittest.TestCase):
         recordings = json.loads(self.request('/api/recordings')[1])
         self.assertEqual(recordings[0]['title'], 'Baseline')
         self.assertEqual(self.request('/api/record/delete', 'POST', {'id': record['id']})[0], 200)
+
+    def test_state_returns_selected_app_and_process_histories(self):
+        from urllib.parse import quote
+        import psutil
+        data = json.loads(self.request('/api/state')[1])
+        own = next(process for process in data['sample']['processes'] if process['pid'] == data['selfPid'])
+        app_id, process_key = own['appId'], '%s:%s' % (own['pid'], own['created'])
+        status, body, _ = self.request('/api/state?app=' + quote(app_id) + '&process=' + quote(process_key))
+        self.assertEqual(status, 200)
+        selected = json.loads(body)
+        self.assertEqual(selected['appHistory']['id'], app_id)
+        self.assertTrue(selected['appHistory']['points'])
+        self.assertEqual(selected['processHistory']['key'], process_key)
+        self.assertTrue(selected['processHistory']['points'])
+        self.assertNotIn('appHistory', json.loads(self.request('/api/state')[1]))
+        self.assertEqual(self.request('/api/state?process=nonsense!')[0], 200)
+
+    def test_green_mode_endpoint_and_state_flags(self):
+        import os
+        import subprocess
+        import sys
+        import psutil
+        if hasattr(os, 'geteuid') and os.geteuid() == 0:
+            self.skipTest('Root processes are protected')
+        child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'])
+        try:
+            proc = psutil.Process(child.pid)
+            created = proc.create_time()
+            self.server.monitor.sample()
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                if any(process['pid'] == child.pid for process in self.server.monitor.snapshot()['sample']['processes']):
+                    break
+                time.sleep(0.05)
+            self.assertEqual(self.request('/api/process/green', 'POST', {'pid': child.pid, 'created': created, 'enabled': 'yes'})[0], 400)
+            self.assertEqual(self.request('/api/process/green', 'POST', {'pid': os.getpid(), 'created': psutil.Process().create_time(), 'enabled': True})[0], 400)
+            status, body, _ = self.request('/api/process/green', 'POST', {'pid': child.pid, 'created': created, 'enabled': True})
+            self.assertEqual(status, 200)
+            self.assertTrue(json.loads(body)['green'])
+            self.server.monitor.sample()
+            data = json.loads(self.request('/api/state')[1])
+            entry = next(process for process in data['sample']['processes'] if process['pid'] == child.pid)
+            self.assertTrue(entry['green'])
+            status, body, _ = self.request('/api/process/green', 'POST', {'pid': child.pid, 'created': created, 'enabled': False})
+            self.assertEqual(status, 200)
+            self.assertFalse(json.loads(body)['green'])
+            self.server.monitor.sample()
+            data = json.loads(self.request('/api/state')[1])
+            entry = next(process for process in data['sample']['processes'] if process['pid'] == child.pid)
+            self.assertFalse(entry['green'])
+        finally:
+            if child.poll() is None:
+                child.kill()
+            child.wait(timeout=5)
 
     def test_power_estimate_off_reports_no_power(self):
         self.request('/api/settings', 'POST', {'power_estimate': 'off'})

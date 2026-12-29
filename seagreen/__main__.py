@@ -14,6 +14,7 @@ from rich.text import Text
 import psutil
 from . import __version__
 from .control import inspect_target, control_process
+from .greenmode import GREEN as green_mode
 from .monitor import Monitor
 
 console = Console()
@@ -103,10 +104,44 @@ def print_run_summary(report):
     console.print(f"[dim]Saved as a recording ({report['recordId']}) — open Experiments in the dashboard to compare it.[/dim]")
 
 
+def green_prompt(pid, enable=True):
+    try:
+        proc = psutil.Process(pid)
+        created = proc.create_time()
+        name = proc.name()
+    except psutil.Error as error:
+        raise ValueError('Process unavailable. Refresh the process list.') from error
+    if enable:
+        detail = 'Lowest scheduling priority and pinned to one CPU core. The process may slow down. It stays that way until you disable Green Mode or exit Seagreen.'
+        console.print(Panel(Text(f'{name} · PID {pid}\n{detail}\nOnly this process is targeted; children are not changed.'), title='Green Mode', border_style='#4a8060'))
+        if not sys.stdin.isatty():
+            raise ValueError('An interactive terminal is required to confirm Green Mode.')
+        if not Confirm.ask('Enable Green Mode?', default=False):
+            console.print('[dim]Cancelled. Nothing was changed.[/dim]')
+            return
+    try:
+        result = green_mode.enable(pid, created) if enable else green_mode.disable(pid, created)
+    except ValueError as error:
+        raise ValueError(str(error)) from error
+    console.print(result['message'], markup=False)
+
+
+def green_list():
+    rows = green_mode.status()
+    if not rows:
+        console.print('[dim]No processes in Green Mode.[/dim]')
+        return
+    table = Table(title='Green Mode processes', border_style='#4a8060')
+    table.add_column('PID', justify='right'); table.add_column('Process'); table.add_column('Priority'); table.add_column('CPU affinity', justify='right')
+    for row in rows:
+        table.add_row(str(row['pid']), row['name'], 'lowest' if row['priority_changed'] else '—', row['affinity'])
+    console.print(table)
+
+
 def show_help():
     table = Table(box=None, padding=(0, 2), show_header=False)
     table.add_column(style='#79ab8b'); table.add_column()
-    for command, detail in [('/list [name]', 'Browse resource usage'), ('/track [pid] [seconds]', 'Live monitoring · Ctrl+C returns here'), ('/stop <pid>', 'Request a process to quit'), ('/kill <pid>', 'Force quit · confirmation required'), ('/web or /gui', 'Open the local dashboard'), ('/agents [runtime]', 'Filter by runtime name'), ('/quit', 'Exit Seagreen')]:
+    for command, detail in [('/list [name]', 'Browse resource usage'), ('/track [pid] [seconds]', 'Live monitoring · Ctrl+C returns here'), ('/stop <pid>', 'Request a process to quit'), ('/kill <pid>', 'Force quit · confirmation required'), ('/green <pid>', 'Lowest priority + one CPU core · reversible'), ('/ungreen <pid>', 'Restore a process from Green Mode'), ('/green-list', 'Show processes in Green Mode'), ('/web or /gui', 'Open the local dashboard'), ('/agents [runtime]', 'Filter by runtime name'), ('/quit', 'Exit Seagreen')]:
         table.add_row(Text(command), Text(detail))
     console.print(Panel(table, title='Your workspace', border_style='#4a8060'))
     console.print('[dim]Recordings, exports and background scheduling are available in /web.[/dim]')
@@ -152,8 +187,12 @@ def interactive():
                     if len(args) != 1:
                         raise ValueError('Usage: /' + name + ' <pid>')
                     terminate_prompt(int(args[0]), force=name == 'kill')
-                elif name in ('green', 'ungreen', 'green-list'):
-                    console.print('Use /web → Efficiency to launch an explicitly selected background job. Use /stop <pid> or /kill <pid> for confirmed process control.')
+                elif name in ('green', 'ungreen'):
+                    if len(args) != 1:
+                        raise ValueError('Usage: /' + name + ' <pid>')
+                    green_prompt(int(args[0]), enable=name == 'green')
+                elif name == 'green-list':
+                    green_list()
                 elif name == 'help':
                     show_help()
                 else:
@@ -191,13 +230,23 @@ def main():
     running.add_argument('--tag', help='Title for the saved recording')
     running.add_argument('--json', action='store_true', dest='json_output', help='Print the report as JSON')
     running.add_argument('arguments', nargs=argparse.REMAINDER, metavar='command', help='Command and arguments (use -- before them)')
-    for name, description in [('stop', 'Request a process to quit'), ('kill', 'Force quit a process')]:
-        control = sub.add_parser(name, help=description + ' (confirmation required)')
+    for name, description in [('stop', 'Request a process to quit'), ('kill', 'Force quit a process'),
+                              ('green', 'Put a process in Green Mode (lowest priority + one core)'),
+                              ('ungreen', 'Restore a process from Green Mode')]:
+        control = sub.add_parser(name, help=description + (' (confirmation required)' if name in ('stop', 'kill', 'green') else ''))
         control.add_argument('pid', type=int)
     args = parser.parse_args()
     if args.command in ('stop', 'kill'):
         try:
             terminate_prompt(args.pid, force=args.command == 'kill')
+        except (ValueError, OSError) as error:
+            parser.exit(1, str(error) + '\n')
+        except (KeyboardInterrupt, EOFError):
+            parser.exit(1, 'Cancelled.\n')
+        return
+    if args.command in ('green', 'ungreen'):
+        try:
+            green_prompt(args.pid, enable=args.command == 'green')
         except (ValueError, OSError) as error:
             parser.exit(1, str(error) + '\n')
         except (KeyboardInterrupt, EOFError):

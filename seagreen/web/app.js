@@ -25,12 +25,12 @@ const ICONS = {
 };
 const EQ_ICONS = { phone: 'phone', led: 'bulb', search: 'searchglass', car: 'car', tree: 'tree' };
 const PAGE_META = {
-  overview: ['01 — Overview', 'Overview'],
-  applications: ['02 — Applications', 'Applications'],
-  footprint: ['03 — Footprint', 'Footprint'],
-  experiments: ['04 — Experiments', 'Experiments'],
-  efficiency: ['05 — Efficiency', 'Efficiency'],
-  measurement: ['06 — Measurement', 'Measurement']
+  overview: ['01 —', 'Overview'],
+  applications: ['02 —', 'Applications'],
+  footprint: ['03 —', 'Footprint'],
+  experiments: ['04 —', 'Experiments'],
+  efficiency: ['05 —', 'Efficiency'],
+  measurement: ['06 —', 'Measurement']
 };
 const CATEGORY_LABELS = { app: 'Application', background: 'Background', dev: 'Developer', agent: 'Agent', system: 'System' };
 
@@ -194,8 +194,14 @@ const appRows = new Map();
 const lastApps = new Map();
 let currentApps = new Map();
 let selectedApp = null;
+let selectedProcessKey = null;
+let detailMetric = 'cpu';
 let detailSignature = '';
 let detailRefs = null;
+
+function processKeyOf(process) {
+  return `${process.pid}:${process.created}`;
+}
 
 /* ---------- Navigation & connection ---------- */
 function setConnection(text, cls) {
@@ -221,18 +227,30 @@ function go(next) {
 }
 
 /* ---------- Refresh & render ---------- */
+function statePath() {
+  const params = [];
+  if (selectedApp) params.push('app=' + encodeURIComponent(selectedApp));
+  if (selectedProcessKey) params.push('process=' + encodeURIComponent(selectedProcessKey));
+  return 'state' + (params.length ? '?' + params.join('&') : '');
+}
+
+let refreshTicket = 0;
 async function refresh(force = false) {
   if (refreshInFlight && !force) return;
   refreshInFlight = true;
+  const ticket = ++refreshTicket;
   try {
-    state = await api('state');
+    const nextState = await api(statePath());
+    if (ticket !== refreshTicket) return;
+    state = nextState;
     if (!regionsData) loadRegions().catch(() => {});
     render();
   } catch (error) {
+    if (ticket !== refreshTicket) return;
     setConnection('Disconnected', 'offline');
     notice(error.message, true);
   } finally {
-    refreshInFlight = false;
+    if (ticket === refreshTicket) refreshInFlight = false;
   }
 }
 
@@ -256,6 +274,7 @@ function render() {
   const label = state.active ? 'Recording in progress' : 'Record session';
   const currentLabel = recordButton.lastChild ? recordButton.lastChild.textContent : '';
   if (currentLabel !== label) recordButton.replaceChildren(svgIcon('record'), document.createTextNode(label));
+  recordButton.classList.toggle('recording', !!state.active);
   if (state.error && $('notice').hidden) notice(state.error, true);
   if (page === 'overview') renderOverview();
   else if (page === 'applications') renderApplications();
@@ -443,6 +462,7 @@ function drawChart() {
   const tickOptions = span <= 90 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
   for (let i = 0; i <= 4; i++) {
     const stamp = start + (span * i) / 4;
+    ctx.textAlign = i === 0 ? 'left' : i === 4 ? 'right' : 'center';
     ctx.fillText(new Date(stamp * 1000).toLocaleTimeString([], tickOptions), x(stamp), h - 4);
   }
 
@@ -528,7 +548,6 @@ function appRowFor(id) {
   const row = document.createElement('button');
   row.type = 'button';
   row.className = 'app-row';
-  row.setAttribute('role', 'listitem');
   const main = el('span', undefined, 'app-main');
   const monogram = el('span', '', 'monogram');
   const text = el('span', undefined, 'app-text');
@@ -543,9 +562,12 @@ function appRowFor(id) {
   cpuWrap.append(cpu);
   row.append(main, memory, io, cpuWrap);
   row.addEventListener('click', () => {
+    if (selectedApp === id) return;
     selectedApp = id;
+    selectedProcessKey = null;
     detailSignature = '';
     renderApplications();
+    refresh(true);
   });
   appRows.set(id, { row, monogram, name, meta, memory, io, cpu });
   return row;
@@ -602,7 +624,10 @@ function renderApplications() {
     if (entry.name.textContent !== app.name) entry.name.textContent = app.name;
     const processCount = app.processCount || (app.processes || []).length;
     const publisher = app.company || (app.exe ? app.exe.split(/[\\/]/).pop() : '') || 'Local';
-    const metaText = current ? `${publisher} · ${processCount} process${processCount === 1 ? '' : 'es'}` : 'Stopped · refresh list to clear';
+    const greenCount = current ? app.processes.filter(p => p.green).length : 0;
+    const metaText = current
+      ? `${publisher} · ${processCount} process${processCount === 1 ? '' : 'es'}${greenCount ? ' · Green mode' + (greenCount > 1 ? ' ×' + greenCount : '') : ''}`
+      : 'Stopped · refresh list to clear';
     entry.meta.textContent = metaText;
     entry.memory.textContent = current ? bytesText(app.memory) : '—';
     const ioBytes = current ? ((app.readRate || 0) + (app.writeRate || 0)) : null;
@@ -632,7 +657,7 @@ function buildDetailPlaceholder() {
   icon.append(svgIcon('apps'));
   wrap.append(icon);
   wrap.append(el('h2', 'Select an application'));
-  wrap.append(el('p', 'Choose an app row to inspect its processes, see its estimated share of power and carbon, and request Quit or Force quit.', 'subtle'));
+  wrap.append(el('p', 'Choose an app row to inspect its processes, live telemetry graph, estimated share of energy and actions. Select a process row inside to chart and manage that process.', 'subtle'));
   box.replaceChildren(wrap);
   detailRefs = null;
 }
@@ -644,6 +669,146 @@ function statTile(label) {
   tile.append(value); tile.append(note);
   return { tile, value, note };
 }
+const DETAIL_METRICS = {
+  cpu: { label: 'CPU', value: point => point.cpu, format: value => fmtAuto(value) + '%' },
+  power: { label: 'Power', value: point => point.watts, format: value => fmtAuto(value) + ' W' },
+  memory: { label: 'Memory', value: point => point.memory === null || point.memory === undefined ? null : point.memory / 1024 ** 3, format: value => fmtAuto(value) + ' GB' }
+};
+
+function detailHistoryPoints() {
+  if (selectedProcessKey) {
+    const history = state.processHistory;
+    if (history && history.key === selectedProcessKey) return history.points || [];
+    return [];
+  }
+  const history = state.appHistory;
+  if (history && history.id === selectedApp) return history.points || [];
+  return [];
+}
+function drawDetailChart() {
+  if (!detailRefs || !detailRefs.chartCanvas || !state) return;
+  const refs = detailRefs;
+  Object.entries(refs.metricButtons).forEach(([key, button]) => {
+    const active = key === detailMetric;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const meta = DETAIL_METRICS[detailMetric];
+  const series = detailHistoryPoints().map(point => ({ date: point.date, value: meta.value(point) }))
+    .filter(point => point.value !== null && point.value !== undefined && Number.isFinite(point.value));
+  const canvas = refs.chartCanvas;
+  const box = canvas.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(box.width * dpr);
+  canvas.height = Math.round(box.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = box.width, h = box.height;
+  ctx.clearRect(0, 0, w, h);
+  refs.chartEmpty.hidden = series.length > 0;
+  if (!series.length) {
+    refs.chartStats.textContent = 'Samples appear here every two seconds while this item is running.';
+    refs.chartGeometry = null;
+    refs.chartTooltip.hidden = true;
+    return;
+  }
+  const average = series.reduce((sum, point) => sum + point.value, 0) / series.length;
+  const peak = Math.max(...series.map(point => point.value));
+  refs.chartStats.textContent = `now ${meta.format(series[series.length - 1].value)} · avg ${meta.format(average)} · peak ${meta.format(peak)}`;
+  const left = 36, right = 6, top = 10, bottom = 20;
+  const end = (state.sample && state.sample.date) || Math.max(...series.map(point => point.date));
+  const earliest = Math.min(...series.map(point => point.date));
+  const span = Math.max(12, Math.min(300, end - earliest + 1));
+  const start = end - span;
+  const maxRaw = Math.max(...series.map(point => point.value));
+  const yMax = niceMax(maxRaw * 1.25 || 1);
+  const x = time => left + ((time - start) / span) * (w - left - right);
+  const y = value => top + (1 - value / yMax) * (h - top - bottom);
+  ctx.font = '9.5px "DM Sans", system-ui, sans-serif';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const py = top + ((h - top - bottom) * i) / 3;
+    ctx.strokeStyle = 'rgba(206, 211, 197, 0.65)';
+    ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(w - right, py); ctx.stroke();
+    ctx.fillStyle = '#64766b';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(fmtAuto(yMax * (1 - i / 3)), left - 5, py);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  const tickOptions = span <= 90 ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' };
+  for (let i = 0; i <= 2; i++) {
+    const stamp = start + (span * i) / 2;
+    ctx.textAlign = i === 0 ? 'left' : i === 2 ? 'right' : 'center';
+    ctx.fillText(new Date(stamp * 1000).toLocaleTimeString([], tickOptions), x(stamp), h - 3);
+  }
+  ctx.textAlign = 'center';
+  const visible = series.filter(point => point.date >= start);
+  const segments = [];
+  let segment = [], previous = null;
+  for (const point of visible) {
+    if (!previous || point.date - previous.date > 15) { if (segment.length) segments.push(segment); segment = []; }
+    segment.push(point);
+    previous = point;
+  }
+  if (segment.length) segments.push(segment);
+  segments.forEach(points => {
+    if (points.length === 1) {
+      ctx.beginPath();
+      ctx.arc(x(points[0].date), y(points[0].value), 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#216950';
+      ctx.fill();
+      return;
+    }
+    const fill = new Path2D();
+    fill.moveTo(x(points[0].date), y(0));
+    points.forEach(point => fill.lineTo(x(point.date), y(point.value)));
+    fill.lineTo(x(points[points.length - 1].date), y(0));
+    fill.closePath();
+    const gradient = ctx.createLinearGradient(0, top, 0, h - bottom);
+    gradient.addColorStop(0, 'rgba(33, 105, 80, 0.16)');
+    gradient.addColorStop(1, 'rgba(33, 105, 80, 0.01)');
+    ctx.fillStyle = gradient;
+    ctx.fill(fill);
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const px = x(point.date), py = y(point.value);
+      if (index === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = '#216950';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  });
+  refs.chartGeometry = { left, right, top, bottom, w, h, points: visible.map(point => ({ x: x(point.date), y: y(point.value), point })) };
+}
+function detailChartMove(event) {
+  if (!detailRefs || !detailRefs.chartGeometry) return;
+  const canvas = detailRefs.chartCanvas, geometry = detailRefs.chartGeometry, tooltip = detailRefs.chartTooltip;
+  const rect = canvas.getBoundingClientRect();
+  const px = event.clientX - rect.left;
+  if (px < geometry.left - 8 || px > geometry.w - geometry.right + 8) { tooltip.hidden = true; return; }
+  let nearest = geometry.points[0];
+  for (const point of geometry.points) if (Math.abs(point.x - px) < Math.abs(nearest.x - px)) nearest = point;
+  if (!nearest) return;
+  const meta = DETAIL_METRICS[detailMetric];
+  tooltip.textContent = `${meta.format(nearest.point.value)} · ${new Date(nearest.point.date * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  tooltip.hidden = false;
+  tooltip.style.left = Math.min(geometry.w - 60, Math.max(50, nearest.x)) + 'px';
+  tooltip.style.top = Math.max(20, nearest.y) + 'px';
+}
+function setDetailMetric(metric) {
+  detailMetric = metric;
+  drawDetailChart();
+}
+function selectProcess(processKey) {
+  selectedProcessKey = selectedProcessKey === processKey ? null : processKey;
+  detailSignature = '';
+  renderApplications();
+  refresh(true);
+}
+
 function buildApplicationDetail(app, live) {
   const box = $('app-detail');
   box.replaceChildren();
@@ -658,16 +823,73 @@ function buildApplicationDetail(app, live) {
   box.append(head);
 
   const tags = el('div', undefined, 'tag-row');
-  const categoryChip = el('span', CATEGORY_LABELS[app.category] || app.category || 'Process', 'chip');
-  tags.append(categoryChip);
+  tags.append(el('span', CATEGORY_LABELS[app.category] || app.category || 'Process', 'chip'));
   if (app.runtime) tags.append(el('span', app.runtime, 'chip'));
   if (!live) tags.append(el('span', 'Stopped', 'chip'));
+  const greenCount = app.processes.filter(p => p.green).length;
+  if (greenCount) tags.append(el('span', greenCount === 1 ? 'Green mode' : `Green mode ×${greenCount}`, 'chip green-mode'));
   tags.append(el('span', `${app.processCount || app.processes.length} process${(app.processCount || 1) === 1 ? '' : 'es'}`, 'chip'));
   box.append(tags);
   if (app.exe) box.append(el('p', app.exe, 'detail-path'));
 
-  const stats = el('div', undefined, 'detail-stats');
   const refs = {};
+  const sel = selectedProcessKey ? app.processes.find(p => processKeyOf(p) === selectedProcessKey) : null;
+  const chartCard = el('div', undefined, 'detail-chart-card');
+  const chartHead = el('div', undefined, 'detail-chart-head');
+  const chartInfo = el('div', undefined, 'detail-chart-title');
+  chartInfo.append(el('strong', sel ? 'Process telemetry' : 'Application telemetry'));
+  chartInfo.append(el('span', sel ? `${sel.name} · PID ${sel.pid} · last 5 minutes` : `${app.name} · last 5 minutes`, 'subtle'));
+  chartHead.append(chartInfo);
+  const segments = el('div', undefined, 'segmented small');
+  segments.setAttribute('role', 'group');
+  segments.setAttribute('aria-label', 'Telemetry metric');
+  const metricButtons = {};
+  ['cpu', 'power', 'memory'].forEach(key => {
+    const button = el('button', DETAIL_METRICS[key].label);
+    button.type = 'button';
+    button.addEventListener('click', () => setDetailMetric(key));
+    metricButtons[key] = button;
+    segments.append(button);
+  });
+  chartHead.append(segments);
+  chartCard.append(chartHead);
+  const chartWrap = el('div', undefined, 'detail-chart-wrap');
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', sel ? `Live telemetry for ${sel.name}` : `Live telemetry for ${app.name}`);
+  const tooltip = el('div', undefined, 'chart-tooltip');
+  tooltip.hidden = true;
+  const empty = el('div', undefined, 'chart-empty small');
+  empty.hidden = true;
+  empty.textContent = 'Collecting live samples…';
+  chartWrap.append(canvas, tooltip, empty);
+  chartCard.append(chartWrap);
+  const foot = el('div', undefined, 'detail-chart-foot');
+  if (sel) {
+    const back = el('button', '← Back to application', 'link-btn detail-back');
+    back.type = 'button';
+    back.addEventListener('click', () => {
+      selectedProcessKey = null;
+      detailSignature = '';
+      renderApplications();
+      refresh(true);
+    });
+    foot.append(back);
+  }
+  const statsLine = el('p', '', 'detail-chart-stats');
+  foot.append(statsLine);
+  chartCard.append(foot);
+  canvas.addEventListener('mousemove', detailChartMove);
+  canvas.addEventListener('mouseleave', () => { tooltip.hidden = true; });
+  refs.chartCanvas = canvas;
+  refs.chartTooltip = tooltip;
+  refs.chartEmpty = empty;
+  refs.chartStats = statsLine;
+  refs.metricButtons = metricButtons;
+  refs.chartGeometry = null;
+  box.append(chartCard);
+
+  const stats = el('div', undefined, 'detail-stats');
   refs.cpu = statTile('CPU total'); stats.append(refs.cpu.tile);
   refs.mem = statTile('Memory'); stats.append(refs.mem.tile);
   refs.io = statTile('Disk I/O'); stats.append(refs.io.tile);
@@ -677,33 +899,46 @@ function buildApplicationDetail(app, live) {
   box.append(stats);
   box.append(el('p', 'Power and carbon for an app are apportioned by its share of current CPU load — a comparison estimate, not per-app metering.', 'fine'));
 
-  box.append(el('p', `Processes (${app.processes.length})`, 'detail-section-title'));
+  box.append(el('p', `Processes (${app.processes.length}) · select one to chart it`, 'detail-section-title'));
   const list = el('div', undefined, 'process-list');
   refs.processes = new Map();
   [...app.processes].sort((a, b) => (b.cpu ?? -1) - (a.cpu ?? -1) || a.pid - b.pid).forEach(process => {
+    const key = processKeyOf(process);
     const row = el('div', undefined, 'process-row');
-    const info = el('div', undefined, 'process-info');
+    row.classList.toggle('selected-process', key === selectedProcessKey);
+    row.classList.toggle('is-green', !!process.green);
+    const info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'process-info';
+    info.title = 'Show live graph for this process';
+    info.setAttribute('aria-pressed', key === selectedProcessKey ? 'true' : 'false');
     const name = el('strong', process.name || process.app || 'Process');
     const small = el('small', '');
     info.append(name); info.append(small);
+    info.addEventListener('click', () => selectProcess(key));
     row.append(info);
     const actions = el('div', undefined, 'process-actions');
     const quit = el('button', 'Quit', 'process-action');
     quit.type = 'button';
     const force = el('button', 'Force quit', 'process-action force');
     force.type = 'button';
+    const green = el('button', process.green ? 'Restore' : 'Green mode', 'process-action green' + (process.green ? ' active' : ''));
+    green.type = 'button';
     const disabled = !live || process.protected;
-    quit.disabled = disabled; force.disabled = disabled;
+    quit.disabled = disabled; force.disabled = disabled; green.disabled = disabled;
     const reason = !live ? 'Process stopped' : process.protected ? 'Protected system or Seagreen process' : '';
     quit.title = reason; force.title = reason;
+    green.title = reason || (process.green ? 'Disable Green Mode and restore original priority and CPU affinity' : 'Lower priority to idle and pin to one CPU core (reversible)');
     quit.setAttribute('aria-label', `Quit ${process.name} PID ${process.pid}`);
     force.setAttribute('aria-label', `Force quit ${process.name} PID ${process.pid}`);
+    green.setAttribute('aria-label', `${process.green ? 'Disable' : 'Enable'} Green Mode for ${process.name} PID ${process.pid}`);
     quit.addEventListener('click', () => controlProcess(process, 'quit'));
     force.addEventListener('click', () => controlProcess(process, 'force'));
-    actions.append(quit); actions.append(force);
+    green.addEventListener('click', () => controlGreen(process, !process.green));
+    actions.append(quit); actions.append(force); actions.append(green);
     row.append(actions);
     list.append(row);
-    refs.processes.set(`${process.pid}:${process.created}`, { small, process });
+    refs.processes.set(key, { row, small, info, process });
   });
   box.append(list);
   detailRefs = refs;
@@ -712,9 +947,12 @@ function renderApplicationDetail() {
   if (!selectedApp) { buildDetailPlaceholder(); return; }
   const current = currentApps.get(selectedApp);
   const app = current || lastApps.get(selectedApp);
-  if (!app) { selectedApp = null; buildDetailPlaceholder(); return; }
+  if (!app) { selectedApp = null; selectedProcessKey = null; buildDetailPlaceholder(); return; }
+  if (selectedProcessKey && !app.processes.some(p => processKeyOf(p) === selectedProcessKey)) {
+    selectedProcessKey = null;
+  }
   const live = !!current;
-  const signature = [app.id, live ? '1' : '0', app.processes.map(p => `${p.pid}:${p.created}:${p.protected ? 1 : 0}:${p.seagreen ? 1 : 0}`).join(','), app.company || ''].join('|');
+  const signature = [app.id, live ? '1' : '0', selectedProcessKey || '', app.processes.map(p => `${p.pid}:${p.created}:${p.protected ? 1 : 0}:${p.seagreen ? 1 : 0}:${p.green ? 1 : 0}`).join(','), app.company || ''].join('|');
   if (signature !== detailSignature) {
     buildApplicationDetail(app, live);
     detailSignature = signature;
@@ -738,11 +976,14 @@ function renderApplicationDetail() {
   detailRefs.energy.note.textContent = 'since monitor start, apportioned';
   detailRefs.carbon.value.textContent = live ? fmtAuto(sessionWh / 1000 * intensity) + ' g' : '—';
   detailRefs.carbon.note.textContent = 'at current grid intensity';
-  detailRefs.processes.forEach(entry => {
+  detailRefs.processes.forEach((entry, key) => {
     const process = current ? (app.processes.find(p => p.pid === entry.process.pid && p.created === entry.process.created) || entry.process) : entry.process;
     const cpu = current ? (process.cpu === null || process.cpu === undefined ? '—' : fmt(process.cpu, 1) + '%') : 'stopped';
-    entry.small.textContent = `PID ${process.pid} · ${cpu} · ${current ? bytesText(process.memory) : '—'}`;
+    entry.small.textContent = `PID ${process.pid} · ${cpu} · ${current ? bytesText(process.memory) : '—'}${process.green ? ' · Green mode' : ''}`;
+    entry.row.classList.toggle('selected-process', key === selectedProcessKey);
+    entry.info.setAttribute('aria-pressed', key === selectedProcessKey ? 'true' : 'false');
   });
+  drawDetailChart();
 }
 
 function controlProcess(process, mode) {
@@ -754,6 +995,18 @@ function controlProcess(process, mode) {
       : 'Requests that this process close. On Windows, the app may prompt to save. On other systems, SIGTERM is sent. Child processes may remain.');
     if (!await ask((force ? 'Force quit ' : 'Quit ') + label + '?', body, force ? 'Force quit' : 'Request quit', force)) return;
     const result = await api('process/control', { pid: process.pid, created: process.created, mode });
+    toast(result.message);
+  });
+}
+
+function controlGreen(process, enable) {
+  action(async () => {
+    const label = process.app || process.name;
+    const body = `PID ${process.pid}. ` + (enable
+      ? 'Lowers scheduling priority to idle and pins the process to one CPU core. It stays that way until you disable Green Mode or close Seagreen, and the app may slow down. Only this process is targeted; children are not changed.'
+      : 'Restores the scheduling priority and CPU affinity saved when Green Mode was enabled.');
+    if (!await ask((enable ? 'Enable Green Mode for ' : 'Disable Green Mode for ') + label + '?', body, enable ? 'Enable Green Mode' : 'Disable Green Mode', false)) return;
+    const result = await api('process/green', { pid: process.pid, created: process.created, enabled: enable });
     toast(result.message);
   });
 }

@@ -17,11 +17,12 @@
 
 ## A considered workspace
 
-- **Applications, not process noise.** Real names from version metadata, grouped by application, sorted into Apps, Background, Developers, Agents and System.
+- **Applications, not process noise.** Real names from version metadata, grouped by application, sorted into Apps, Background, Developers, Agents and System — with a live CPU / power / memory graph for any selected app or process.
 - **A footprint with sources.** Measured hardware power first (Linux RAPL, discharging Windows battery), otherwise a clearly labelled CPU-load estimate; carbon from named grid datasets; eco-equivalents with visible assumptions.
 - **Local dashboard** for Windows, Linux and macOS — loopback-only, per-launch token, no remote assets, bundled fonts.
 - **Recordings, comparisons and exports.** Same device, same power source, same work unit and at least 90% coverage before savings are shown.
 - **Efficiency launcher** for explicitly selected background jobs.
+- **Green Mode** — lower a chosen process to idle priority and pin it to one CPU core, with a one-click Restore that puts the original priority and affinity back.
 - **Terminal tools** — `seagreen run -- python train.py`, `seagreen list`, `seagreen monitor` and confirmed quit/force-quit controls.
 - **Native SwiftUI app for macOS 13+** with a menu-bar monitor (its measurement core follows the same rules; see [measurement details](docs/measurement.md)).
 
@@ -64,7 +65,7 @@ seagreen run --json --duration 30 -- python server.py
 seagreen run --help
 ```
 
-`/list`, `/track`, `/web`, `/gui`, `/agents`, `/help`, and `/quit` remain available. Use `/stop <pid>` to request quit or `/kill <pid>` to force quit, with confirmation. Shell commands `seagreen stop <pid>` and `seagreen kill <pid>` work too. Background scheduling is in the explicit job launcher. Legacy estimate APIs remain in `tracker.py` for compatibility; the v3 interfaces do not use them.
+`/list`, `/track`, `/web`, `/gui`, `/agents`, `/help`, and `/quit` remain available. Use `/stop <pid>` to request quit or `/kill <pid>` to force quit, with confirmation. `/green <pid>` lowers a process to idle priority and pins it to one CPU core; `/ungreen <pid>` restores it and `/green-list` shows active entries. Shell commands `seagreen stop <pid>`, `seagreen kill <pid>`, `seagreen green <pid>`, and `seagreen ungreen <pid>` work too. Background scheduling is in the explicit job launcher. Legacy estimate APIs remain in `tracker.py` for compatibility; the v3 interfaces do not use them.
 
 ## Measurement
 
