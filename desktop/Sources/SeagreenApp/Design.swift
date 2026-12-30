@@ -3,13 +3,18 @@ import Charts
 import SeagreenCore
 
 enum Palette {
-    static let paper = Color(red: 0.963, green: 0.960, blue: 0.930)
-    static let surface = Color(red: 0.993, green: 0.992, blue: 0.975)
-    static let ink = Color(red: 0.10, green: 0.23, blue: 0.19)
-    static let muted = Color(red: 0.37, green: 0.44, blue: 0.39)
-    static let green = Color(red: 0.18, green: 0.45, blue: 0.33)
+    static let paper = Color(red: 0.952941, green: 0.949020, blue: 0.913725)
+    static let surface = Color(red: 0.984314, green: 0.980392, blue: 0.952941)
+    static let surface2 = Color(red: 0.933333, green: 0.933333, blue: 0.886275)
+    static let ink = Color(red: 0.082353, green: 0.235294, blue: 0.196078)
+    static let inkSoft = Color(red: 0.141176, green: 0.313725, blue: 0.274510)
+    static let muted = Color(red: 0.392157, green: 0.462745, blue: 0.419608)
+    static let green = Color(red: 0.129412, green: 0.411765, blue: 0.313725)
+    static let greenBright = Color(red: 0.184314, green: 0.501961, blue: 0.392157)
+    static let lime = Color(red: 0.827451, green: 0.878431, blue: 0.666667)
     static let mint = Color(red: 0.75, green: 0.88, blue: 0.73)
-    static let line = Color(red: 0.85, green: 0.88, blue: 0.82)
+    static let line = Color(red: 0.807843, green: 0.827451, blue: 0.772549)
+    static let dark = Color(red: 0.058824, green: 0.180392, blue: 0.152941)
 }
 
 struct Panel<Content: View>: View {

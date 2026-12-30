@@ -81,7 +81,7 @@ struct MenuContent: View {
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @State private var showRecording = false
-    let pages = [("Overview", "circle.grid.2x2"), ("Applications", "square.stack.3d.up"), ("Footprint", "globe.americas"), ("Experiments", "waveform.path"), ("Efficiency", "leaf"), ("Measurement", "slider.horizontal.3")]
+    let pages = [("01", "Overview", "circle.grid.2x2"), ("02", "Applications", "square.stack.3d.up"), ("03", "Footprint", "globe.americas"), ("04", "Experiments", "waveform.path"), ("05", "Efficiency", "leaf"), ("06", "Measurement", "slider.horizontal.3")]
     var body: some View {
         HStack(spacing: 0) {
             sidebar
@@ -135,23 +135,28 @@ struct ContentView: View {
                 }
             }.padding(.top, 44).padding(.bottom, 44)
             Eyebrow(text: "Your workspace").padding(.leading, 12).padding(.bottom, 15)
-            ForEach(pages, id: \.0) { page in
-                Button { model.selectedPage = page.0 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: page.1).font(.system(size: 15)).frame(width: 20)
-                        Text(page.0).font(.system(size: 13, weight: model.selectedPage == page.0 ? .semibold : .regular))
-                        Spacer()
-                        if page.0 == "Experiments", model.active != nil { Circle().fill(Palette.green).frame(width: 6, height: 6) }
-                    }.padding(.horizontal, 13).padding(.vertical, 13)
-                        .background(model.selectedPage == page.0 ? Palette.line.opacity(0.5) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
-                }.buttonStyle(.plain).padding(.bottom, 4)
-            }
+              ForEach(pages, id: \.1) { page in
+                  let selected = model.selectedPage == page.1
+                  Button { model.selectedPage = page.1 } label: {
+                      HStack(spacing: 10) {
+                          Text(page.0).font(.system(size: 9, design: .monospaced)).tracking(0.8).frame(width: 17, alignment: .leading)
+                              .foregroundStyle(selected ? Palette.lime : Palette.muted)
+                          Text(page.1).font(.system(size: 13, weight: selected ? .semibold : .regular))
+                          Spacer()
+                          if page.1 == "Experiments", model.active != nil { Circle().fill(selected ? Palette.lime : Palette.green).frame(width: 6, height: 6) }
+                          Image(systemName: page.2).font(.system(size: 14)).opacity(0.85)
+                              .foregroundStyle(selected ? Palette.lime : Palette.muted)
+                      }.padding(.horizontal, 11).padding(.vertical, 10)
+                          .foregroundStyle(selected ? Palette.paper : Palette.inkSoft)
+                          .background(selected ? Palette.ink : Color.clear, in: RoundedRectangle(cornerRadius: 11))
+                  }.buttonStyle(.plain).padding(.bottom, 3)
+              }
             Spacer()
             VStack(alignment: .leading, spacing: 10) {
                 Image(systemName: "leaf").font(.system(size: 23, weight: .light)).foregroundStyle(Palette.green)
                 Text("A lighter footprint.\nA clearer picture.").font(.system(size: 19, weight: .regular, design: .serif)).lineSpacing(4)
                 Text("Understand your Mac.\nMake every change count.").font(.system(size: 11)).foregroundStyle(Palette.muted).lineSpacing(4)
             }.padding(16).padding(.bottom, 28)
-        }.padding(.horizontal, 20).frame(width: 222).background(Palette.surface)
+        }.padding(.horizontal, 18).frame(width: 238).background(Palette.surface2.opacity(0.55))
     }
 }
