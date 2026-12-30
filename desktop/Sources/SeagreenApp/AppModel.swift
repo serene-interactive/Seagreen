@@ -21,6 +21,35 @@ struct AppGroup: Identifiable {
     }
 }
 
+
+enum AppCategory: String, CaseIterable, Identifiable {
+    case apps = "Apps", background = "Background", developers = "Developers", agents = "Agents", system = "System"
+    var id: String { rawValue }
+}
+
+struct AppTelemetryPoint: Identifiable, Sendable {
+    let id = UUID()
+    let date: Date
+    let cpu: Double?
+    let memoryGB: Double
+    let watts: Double?
+}
+
+extension AppGroup {
+    var category: AppCategory {
+        let n = name.lowercased()
+        let paths = processes.map { $0.path.lowercased() }
+        let agentWords = ["geshtin", "hermes", "omp", "claude", "codex", "opencode", "ollama", "cursor", "copilot", "agent", "iq"]
+        if agentWords.contains(where: { n.contains($0) }) { return .agents }
+        let devWords = ["xcode", "terminal", "iterm", "warp", "visual studio", "android studio", "swift", "python", "node", "git", "docker", "simulator", "homebrew"]
+        if devWords.contains(where: { n.contains($0) }) { return .developers }
+        if bundle != nil { return .apps }
+        let systemNames = ["kernel_task", "launchd", "windowserver", "loginwindow", "sysmond", "logd", "mds", "mdworker", "distnoted", "cfprefsd", "runningboardd", "watchdogd"]
+        if processes.contains(where: { $0.uid == 0 }) || systemNames.contains(n) || paths.contains(where: { $0.hasPrefix("/system/") || $0.hasPrefix("/usr/libexec/") || $0.hasPrefix("/usr/sbin/") }) { return .system }
+        return .background
+    }
+}
+
 // Existing identities keep their slots, including stopped rows until manual refresh.
 func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [AppGroup] {
     let byID = Dictionary(uniqueKeysWithValues: incoming.map { ($0.id, $0) })
@@ -44,6 +73,14 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
     @Published var jobOutput = ""
     @Published var jobRunning = false
     @Published var paused = false
+    @Published var grid: GridCatalog = .fallback
+    @Published var gridRegionID = "world"
+    @Published var sessionEnergyWh = 0.0
+    @Published var sessionCoveredSeconds = 0.0
+    @Published var groupHistory: [String: [AppTelemetryPoint]] = [:]
+    @Published var processHistory: [String: [AppTelemetryPoint]] = [:]
+    private let sessionStart = Date()
+    private var lifeEnergy = EnergyIntegrator()
     private let collector = SystemCollector()
     private let queue = DispatchQueue(label: "com.sereneinteractive.seagreen.collector", qos: .utility)
     private var timer: Timer?
@@ -66,6 +103,9 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
         return String(cString: model) + ":" + identifier
     }
     init() {
+        if let url = Bundle.main.url(forResource: "grid", withExtension: "json"), let catalog = try? GridCatalog.load(url: url) { grid = catalog }
+        let saved = UserDefaults.standard.string(forKey: "SeagreenGridRegionID")
+        gridRegionID = saved.flatMap { id in grid.regions.contains { $0.id == id } ? id : nil } ?? grid.detectedRegionID()
         do { store = try RecordingStore(); recordings = try store!.load() }
         catch { message = "Could not open local recording history: \(error.localizedDescription)" }
         tick()
@@ -90,6 +130,10 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
         if timeline.count > 150 { timeline.removeFirst(timeline.count - 150) }
         let incoming = groupProcesses(next.processes)
         groups = retainingApplicationRows(groups, incoming: incoming)
+          lifeEnergy.add(time: next.uptime, power: next.power)
+          sessionEnergyWh = lifeEnergy.wattHours
+          sessionCoveredSeconds = lifeEnergy.coveredSeconds
+          updateHistories(next, incoming: incoming)
         if var recording = active {
             energy.add(time: next.uptime, power: next.power)
             recording.points.append(point); recording.ended = next.date
@@ -100,6 +144,45 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
             if saveCounter >= 15 { saveCounter = 0; save(recording) }
             if recording.duration >= 7200 { finishRecording(); message = "Recording saved at the two-hour limit. Start another session to continue." }
         }
+    }
+    var sessionDuration: Double { max(0, (sample?.date ?? Date()).timeIntervalSince(sessionStart)) }
+    var gridRegion: GridRegion { grid.region(gridRegionID) }
+    var gridSource: GridSource? { grid.source(gridRegionID) }
+    var sessionGrams: Double { CarbonMath.grams(energyWh: sessionEnergyWh, intensityGPerKWh: gridRegion.gco2Kwh) }
+    var sessionEquivalents: [CarbonEquivalent] { CarbonMath.equivalents(energyWh: sessionEnergyWh, grams: sessionGrams) }
+    func setGridRegion(_ id: String) {
+        guard grid.regions.contains(where: { $0.id == id }) else { return }
+        gridRegionID = id
+        UserDefaults.standard.set(id, forKey: "SeagreenGridRegionID")
+    }
+    func processKey(_ id: ProcessIdentity) -> String { "\(id.pid):\(id.started)" }
+    private func wattsShare(cpu: Double?, totalCPU: Double, power: Double?) -> Double? {
+        guard let cpu, let power, totalCPU > 0, cpu > 0, power.isFinite else { return nil }
+        return power * min(1, max(0, cpu / totalCPU))
+    }
+    private func appendPoint(_ dict: inout [String: [AppTelemetryPoint]], _ key: String, _ point: AppTelemetryPoint) {
+        var values = dict[key, default: []]
+        values.append(point)
+        if values.count > 150 { values.removeFirst(values.count - 150) }
+        dict[key] = values
+    }
+    private func updateHistories(_ next: SystemSample, incoming: [AppGroup]) {
+        let totalCPU = next.processes.compactMap(\.cpuPercent).filter { $0 > 0 }.reduce(0, +)
+        let power = next.power?.watts
+        var gh = groupHistory
+        var ph = processHistory
+        for group in incoming {
+            let point = AppTelemetryPoint(date: next.date, cpu: group.cpu, memoryGB: Double(group.memory) / 1_073_741_824,
+                watts: wattsShare(cpu: group.cpu, totalCPU: totalCPU, power: power))
+            appendPoint(&gh, group.id, point)
+            for process in group.processes {
+                let p = AppTelemetryPoint(date: next.date, cpu: process.cpuPercent, memoryGB: Double(process.memoryBytes) / 1_073_741_824,
+                    watts: wattsShare(cpu: process.cpuPercent, totalCPU: totalCPU, power: power))
+                appendPoint(&ph, processKey(process.id), p)
+            }
+        }
+        groupHistory = gh
+        processHistory = ph
     }
     private func groupProcesses(_ processes: [ProcessSample]) -> [AppGroup] {
         var byKey: [String: [ProcessSample]] = [:]

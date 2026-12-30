@@ -20,6 +20,7 @@ APP="build/apps/$ARCH-$BUILD_TAG/Seagreen.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 cp "$OUT/Seagreen" "$APP/Contents/MacOS/Seagreen"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/grid.json "$APP/Contents/Resources/grid.json"
 if [ -f Resources/Seagreen.icns ]; then cp Resources/Seagreen.icns "$APP/Contents/Resources/"; fi
 IDENTITY="${SIGNING_IDENTITY:--}"
 codesign --force --sign "$IDENTITY" --options runtime "$APP"

@@ -81,7 +81,7 @@ struct MenuContent: View {
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
     @State private var showRecording = false
-    let pages = [("Overview", "circle.grid.2x2"), ("Applications", "square.stack.3d.up"), ("Experiments", "waveform.path"), ("Efficiency", "leaf"), ("Measurement", "slider.horizontal.3")]
+    let pages = [("Overview", "circle.grid.2x2"), ("Applications", "square.stack.3d.up"), ("Footprint", "globe.americas"), ("Experiments", "waveform.path"), ("Efficiency", "leaf"), ("Measurement", "slider.horizontal.3")]
     var body: some View {
         HStack(spacing: 0) {
             sidebar
@@ -105,6 +105,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 24) {
                         switch model.selectedPage {
                         case "Applications": ApplicationsView()
+                        case "Footprint": FootprintView()
                         case "Experiments": ExperimentsView(showRecording: $showRecording)
                         case "Efficiency": EfficiencyView()
                         case "Measurement": MeasurementView()

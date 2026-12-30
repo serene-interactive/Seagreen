@@ -107,13 +107,20 @@ struct AppRow: View {
 struct ApplicationsView: View {
     @EnvironmentObject var model: AppModel
     @State private var query = ""
-    @State private var appsOnly = true
+    @State private var category = "All"
     @State private var sort = "CPU"
     @State private var selected: AppGroup?
-    var filtered: [AppGroup] {
-        model.groups.filter { (!appsOnly || $0.bundle != nil) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+    let categories = ["All"] + AppCategory.allCases.map(\.rawValue)
 
+    var filtered: [AppGroup] {
+        model.groups.filter { group in
+            let categoryOK = category == "All" || group.category.rawValue == category
+            let queryOK = query.isEmpty || group.name.localizedCaseInsensitiveContains(query) ||
+                group.processes.contains { $0.name.localizedCaseInsensitiveContains(query) }
+            return categoryOK && queryOK
+        }
     }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Eyebrow(text: "Understand the workload")
@@ -122,15 +129,16 @@ struct ApplicationsView: View {
         }
         Panel {
             HStack(spacing: 12) {
-                TextField("Find an application or process", text: $query).textFieldStyle(.roundedBorder).frame(minWidth: 120, maxWidth: 240)
-                Toggle("Apps only", isOn: $appsOnly).toggleStyle(.switch).controlSize(.small).fixedSize()
+                TextField("Find an application or process", text: $query).textFieldStyle(.roundedBorder).frame(minWidth: 120, maxWidth: 220)
                 Spacer()
                 Picker("Sort by", selection: $sort) { Text("CPU").tag("CPU"); Text("Memory").tag("Memory") }.frame(width: 145)
                     .onChange(of: sort) { model.refreshApplicationOrder(by: $0) }
                 Button("Refresh list") { model.refreshApplicationOrder(by: sort) }.buttonStyle(SecondaryButton()).fixedSize()
             }
-            Text("Values update live; rows stay in place. Refresh list to sort again and clear stopped apps. CPU tint shows activity, not energy waste.")
-                .font(.system(size: 11)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Picker("Category", selection: $category) {
+                ForEach(categories, id: \.self) { Text($0).tag($0) }
+            }.pickerStyle(.segmented).labelsHidden()
+            Text("Values update live; rows stay in place. Refresh list to sort again and clear stopped apps. Select an app to inspect its processes, live telemetry and controls.").font(.system(size: 11)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Eyebrow(text: "Application"); Spacer()
                 Text("MEMORY").frame(width: 95, alignment: .trailing)
@@ -144,29 +152,47 @@ struct ApplicationsView: View {
                     Divider().overlay(Palette.line.opacity(0.4))
                 }
             }
-            Text("\(model.sample?.inaccessibleProcesses ?? 0) processes could not be read. Some system processes are protected by macOS. Shared memory can appear in more than one process.")
-                .font(.system(size: 10)).foregroundStyle(Palette.muted)
+            Text("\(model.sample?.inaccessibleProcesses ?? 0) processes could not be read. Some system processes are protected by macOS. Shared memory can appear in more than one process.").font(.system(size: 10)).foregroundStyle(Palette.muted)
         }
-        .sheet(item: $selected) { group in ProcessDetail(group: group) }
+        .sheet(item: $selected) { group in ProcessDetail(group: group).environmentObject(model) }
     }
 }
 
 struct ProcessDetail: View {
     let group: AppGroup
+    @EnvironmentObject var model: AppModel
     @State private var pending: ProcessSample?
     @State private var force = false
     @State private var confirming = false
     @State private var status = ""
+    @State private var telemetryKey = "app"
+    @State private var metric = TelemetryMetric.cpu
+    @State private var backgroundPIDs = Set<Int32>()
     @Environment(\.dismiss) var dismiss
-    var mainProcess: ProcessSample? {
-        guard let bundle = group.bundle else { return nil }
+
+    private var current: AppGroup { model.groups.first(where: { $0.id == group.id }) ?? group }
+    private var mainProcess: ProcessSample? {
+        guard let bundle = current.bundle else { return nil }
         let running = NSWorkspace.shared.runningApplications.first { $0.bundleURL == bundle && $0.activationPolicy != .prohibited }
-        return group.processes.first { $0.id.pid == running?.processIdentifier }
+        return current.processes.first { $0.id.pid == running?.processIdentifier }
     }
+    private var telemetryPoints: [AppTelemetryPoint] {
+        telemetryKey == "app" ? (model.groupHistory[current.id] ?? []) : (model.processHistory[telemetryKey] ?? [])
+    }
+    private var telemetryChoices: [(String, String)] {
+        [("app", "Application")] + current.processes.map { (model.processKey($0.id), "\($0.name) · PID \($0.id.pid)") }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack { AppIcon(group: group); Text(group.name).font(.system(size: 25, design: .serif)); Spacer(); Button("Done") { dismiss() } }
-            Text("Snapshot at selection · per-app power is not inferred from CPU percentage.").font(.system(size: 12)).foregroundStyle(Palette.muted)
+            HStack { AppIcon(group: current); Text(current.name).font(.system(size: 25, design: .serif)); Spacer(); Button("Done") { dismiss() } }
+            Text("Live telemetry is grouped by process. Power and carbon shown for an app are estimated from its share of CPU load — not per-app metering.").font(.system(size: 12)).foregroundStyle(Palette.muted)
+            Panel {
+                Picker("Telemetry for", selection: $telemetryKey) {
+                    ForEach(telemetryChoices, id: \.0) { Text($0.1).tag($0.0) }
+                }.labelsHidden()
+                TelemetryChart(points: telemetryPoints, metric: $metric)
+            }
             if let main = mainProcess {
                 HStack {
                     Button("Quit App") { pending = main; force = false; confirming = true }.buttonStyle(SecondaryButton())
@@ -174,19 +200,26 @@ struct ProcessDetail: View {
                 }.disabled((try? ProcessControl.checked(main.id)) == nil)
             }
             ScrollView {
-                ForEach(group.processes) { process in
+                ForEach(current.processes) { process in
                     HStack {
                         VStack(alignment: .leading) { Text(process.name).lineLimit(1).help(process.name); Text("PID \(process.id.pid)").font(.caption).foregroundStyle(Palette.muted) }
                         Spacer(); Text(bytes(process.memoryBytes)); Text("\(decimal(process.cpuPercent))% CPU").frame(width: 100, alignment: .trailing)
                         Menu("Actions") {
                             Button("Quit") { pending = process; force = false; confirming = true }
                             Button("Force Quit…", role: .destructive) { pending = process; force = true; confirming = true }
+                            Divider()
+                            Button(backgroundPIDs.contains(process.id.pid) ? "Restore Scheduling" : "Lower to Background") {
+                                do {
+                                    status = try ProcessControl.background(process.id, enable: !backgroundPIDs.contains(process.id.pid))
+                                    if backgroundPIDs.contains(process.id.pid) { backgroundPIDs.remove(process.id.pid) } else { backgroundPIDs.insert(process.id.pid) }
+                                } catch { status = error.localizedDescription }
+                            }
                         }.frame(width: 85).disabled((try? ProcessControl.checked(process.id)) == nil)
                     }.padding(.vertical, 8)
                 }
-            }.frame(maxHeight: 400)
-            Text(status.isEmpty ? "Quit requests a normal app shutdown. Force Quit can lose unsaved work. Only the selected process is targeted; children may remain. Protected processes cannot be controlled." : status).font(.system(size: 11)).foregroundStyle(Palette.muted)
-        }.padding(28).frame(width: 710).background(Palette.paper)
+            }.frame(maxHeight: 360)
+            Text(status.isEmpty ? "Quit requests a normal app shutdown. Background scheduling lowers priority with taskpolicy; macOS does not allow pinning a process to one CPU core. Only the selected process is targeted; children may remain." : status).font(.system(size: 11)).foregroundStyle(Palette.muted)
+        }.padding(28).frame(width: 760).background(Palette.paper)
         .alert(force ? "Force quit \(pending?.name ?? "process")?" : "Quit \(pending?.name ?? "process")?", isPresented: $confirming) {
             Button("Cancel", role: .cancel) {}
             Button(force ? "Force Quit" : "Request Quit", role: .destructive) {

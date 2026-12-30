@@ -23,6 +23,21 @@ import SGSystem
         return live
     }
     static func failure(_ message: String) -> NSError { NSError(domain: "Seagreen", code: 1, userInfo: [NSLocalizedDescriptionKey: message]) }
+    /// macOS has no public per-process CPU affinity. Background Mode lowers scheduling
+/// priority with taskpolicy and can be reversed; it does not pin a process to one core.
+static func background(_ identity: ProcessIdentity, enable: Bool) throws -> String {
+    _ = try checked(identity)
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/taskpolicy")
+    task.arguments = [enable ? "-b" : "-B", "-p", "\(identity.pid)"]
+    let pipe = Pipe(); task.standardError = pipe; task.standardOutput = pipe
+    do { try task.run(); task.waitUntilExit() } catch { throw failure("Background scheduling could not be changed: \(error.localizedDescription)") }
+    guard task.terminationStatus == 0 else {
+        let output = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        throw failure(output.isEmpty ? "macOS declined the background scheduling request." : output)
+    }
+    return enable ? "Background scheduling requested (lower priority; not CPU-pinned)." : "Standard scheduling restored."
+}
     static func request(_ identity: ProcessIdentity, force: Bool) throws -> String {
         _ = try checked(identity)
         if let app = NSRunningApplication(processIdentifier: identity.pid), app.activationPolicy != .prohibited {

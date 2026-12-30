@@ -1,5 +1,11 @@
 # Seagreen v3.1.0 — Footprint dashboard, application identity and `seagreen run`
 
+## macOS native app — feature parity pass
+
+- Ported the v3.1 dashboard features into the SwiftUI app: Footprint page (session energy, carbon, grid-region picker with OWID/Ember + EPA eGRID data, eco-equivalents, provenance), application category tabs, and live per-application/per-process telemetry charts (CPU, estimated power share, memory).
+- Added Background Mode for individual processes using `taskpolicy` with restore; macOS has no public per-process CPU-affinity control, so this lowers scheduling priority without claiming one-core pinning.
+- Grid region persists locally; the bundled grid dataset ships inside `Seagreen.app`.
+
 - Rebuilt local dashboard with Serene Interactive's editorial identity (Instrument Serif + DM Sans, bundled locally; no remote assets).
 - New **Applications** browser: friendly names from Windows version metadata, application grouping, category tabs (Apps, Background, Developers, Agents, System), search, sort and stable rows; per-process Quit / Force quit with confirmation.
 - **Live telemetry graph** for the selected application or any selected process inside it (CPU / Power / Memory, five-minute window, hover values, avg and peak), served from compact in-memory histories.
