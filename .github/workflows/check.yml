@@ -1,10 +1,17 @@
 name: Seagreen checks
+
 permissions:
   contents: read
+
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: seagreen-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
     strategy:
@@ -25,15 +32,14 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.66.1
       - run: npx playwright install --with-deps chromium
       - run: node tests/test_web_rows.cjs
-  mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash desktop/scripts/build.sh
-      - run: bash desktop/scripts/test.sh
-      - run: ARCH=x86_64 bash desktop/scripts/build.sh
-      - run: bash desktop/scripts/package.sh
-      - uses: actions/upload-artifact@v4
+      - if: runner.os == 'macOS'
+        run: |
+          bash desktop/scripts/build.sh
+          bash desktop/scripts/test.sh
+          ARCH=x86_64 bash desktop/scripts/build.sh
+          bash desktop/scripts/package.sh
+      - if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
         with:
           name: Seagreen-v3.1.0-macOS
           path: desktop/build/releases/*
