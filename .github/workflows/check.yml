@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [macos-26-intel, windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -35,8 +35,8 @@ jobs:
       - if: runner.os == 'macOS'
         run: |
           bash desktop/scripts/build.sh
+          ARCH=arm64 bash desktop/scripts/build.sh
           bash desktop/scripts/test.sh
-          ARCH=x86_64 bash desktop/scripts/build.sh
           bash desktop/scripts/package.sh
       - if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
