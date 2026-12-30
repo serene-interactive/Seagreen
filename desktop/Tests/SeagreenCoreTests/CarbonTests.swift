@@ -14,9 +14,19 @@ final class CarbonTests: XCTestCase {
         XCTAssertEqual(items.first { $0.id == "tree" }?.value ?? 0, 6.766, accuracy: 0.01)
     }
 
+    func testPowerEstimateProfiles() {
+        XCTAssertEqual(PowerEstimate.watts(cpuPercent: 0, profile: .laptop, hasBattery: true) ?? 0, 2.5, accuracy: 0.001)
+        XCTAssertEqual(PowerEstimate.watts(cpuPercent: 100, profile: .laptop, hasBattery: true) ?? 0, 35, accuracy: 0.001)
+        XCTAssertEqual(PowerEstimate.watts(cpuPercent: 50, profile: .desktop, hasBattery: false) ?? 0, 51.5, accuracy: 0.001)
+        XCTAssertEqual(PowerEstimate.resolved(.auto, hasBattery: true), .laptop)
+        XCTAssertEqual(PowerEstimate.resolved(.auto, hasBattery: false), .desktop)
+        XCTAssertNil(PowerEstimate.watts(cpuPercent: 50, profile: .off, hasBattery: true))
+    }
+
     static var allTests: [(String, (CarbonTests) -> () throws -> Void)] = [
         ("testCarbonAndEquivalents", testCarbonAndEquivalents),
-        ("testGridCatalogLoadsAndFallsBack", testGridCatalogLoadsAndFallsBack)
+        ("testGridCatalogLoadsAndFallsBack", testGridCatalogLoadsAndFallsBack),
+        ("testPowerEstimateProfiles", testPowerEstimateProfiles)
     ]
 
     func testGridCatalogLoadsAndFallsBack() throws {

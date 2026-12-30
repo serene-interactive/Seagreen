@@ -22,6 +22,7 @@ public struct PowerReading: Codable, Equatable, Sendable {
     public enum Source: String, Codable, Sendable {
         case battery = "Battery sensor"
         case powermetrics = "Apple power estimate"
+        case estimate = "CPU-load model (estimate)"
     }
     public let watts: Double
     public let source: Source
@@ -30,6 +31,41 @@ public struct PowerReading: Codable, Equatable, Sendable {
         self.watts = watts; self.source = source; self.scope = scope
     }
     public var key: String { source.rawValue + ":" + scope }
+}
+
+public enum PowerEstimateProfile: String, CaseIterable, Identifiable, Sendable {
+    case auto = "auto", laptop = "laptop", desktop = "desktop", off = "off"
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: return "Automatic (detect battery)"
+        case .laptop: return "Laptop CPU estimate (2.5–35 W)"
+        case .desktop: return "Desktop CPU estimate (8–95 W)"
+        case .off: return "Off (measured sources only)"
+        }
+    }
+}
+
+public enum PowerEstimate {
+    public static let ranges: [PowerEstimateProfile: (idle: Double, max: Double)] = [
+        .laptop: (2.5, 35.0), .desktop: (8.0, 95.0)
+    ]
+    public static func resolved(_ profile: PowerEstimateProfile, hasBattery: Bool) -> PowerEstimateProfile {
+        if profile == .auto { return hasBattery ? .laptop : .desktop }
+        return profile
+    }
+    public static func watts(cpuPercent: Double?, profile: PowerEstimateProfile, hasBattery: Bool) -> Double? {
+        let chosen = resolved(profile, hasBattery: hasBattery)
+        guard chosen != .off, let range = ranges[chosen], let cpuPercent, cpuPercent.isFinite else { return nil }
+        let load = min(100, max(0, cpuPercent)) / 100
+        let watts = range.idle + (range.max - range.idle) * load
+        return watts.isFinite ? watts : nil
+    }
+    public static func scope(_ profile: PowerEstimateProfile, hasBattery: Bool) -> String {
+        let chosen = resolved(profile, hasBattery: hasBattery)
+        let range = ranges[chosen] ?? (0, 0)
+        return "CPU package estimate · \(chosen.rawValue) profile (\(range.idle)–\(range.max) W)"
+    }
 }
 
 public struct BatteryState: Sendable {
@@ -56,6 +92,14 @@ public struct SystemSample: Sendable {
     public let inaccessibleProcesses: Int
     public let collectionMS: Double
     public let error: String?
+}
+
+extension SystemSample {
+    public func replacingPower(_ power: PowerReading?) -> SystemSample {
+        SystemSample(date: date, uptime: uptime, cpuPercent: cpuPercent, memoryBytes: memoryBytes, totalMemoryBytes: totalMemoryBytes,
+            battery: battery, power: power, thermal: thermal, lowPowerMode: lowPowerMode, processes: processes,
+            inaccessibleProcesses: inaccessibleProcesses, collectionMS: collectionMS, error: error)
+    }
 }
 
 public struct TimelinePoint: Codable, Identifiable, Sendable {

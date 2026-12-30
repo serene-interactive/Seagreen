@@ -75,6 +75,7 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
     @Published var paused = false
     @Published var grid: GridCatalog = .fallback
     @Published var gridRegionID = "world"
+    @Published var powerEstimateProfile: PowerEstimateProfile = .auto
     @Published var sessionEnergyWh = 0.0
     @Published var sessionCoveredSeconds = 0.0
     @Published var groupHistory: [String: [AppTelemetryPoint]] = [:]
@@ -104,6 +105,7 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
     }
     init() {
         if let url = Bundle.main.url(forResource: "grid", withExtension: "json"), let catalog = try? GridCatalog.load(url: url) { grid = catalog }
+        powerEstimateProfile = UserDefaults.standard.string(forKey: "SeagreenPowerEstimateProfile").flatMap(PowerEstimateProfile.init(rawValue:)) ?? .auto
         let saved = UserDefaults.standard.string(forKey: "SeagreenGridRegionID")
         gridRegionID = saved.flatMap { id in grid.regions.contains { $0.id == id } ? id : nil } ?? grid.detectedRegionID()
         do { store = try RecordingStore(); recordings = try store!.load() }
@@ -121,8 +123,15 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
             DispatchQueue.main.async { self?.receive(sample) }
         }
     }
-    private func receive(_ next: SystemSample) {
+    private func receive(_ input: SystemSample) {
         collecting = false
+        var next = input
+        if next.power == nil {
+            let hasBattery = next.battery.percent != nil
+            if let watts = PowerEstimate.watts(cpuPercent: next.cpuPercent, profile: powerEstimateProfile, hasBattery: hasBattery) {
+                next = next.replacingPower(PowerReading(watts: watts, source: .estimate, scope: PowerEstimate.scope(powerEstimateProfile, hasBattery: hasBattery)))
+            }
+        }
         sample = next
         let point = TimelinePoint(date: next.date, cpu: next.cpuPercent, memoryGB: Double(next.memoryBytes) / 1_073_741_824,
                                   watts: next.power?.watts, powerKey: next.power?.key)
@@ -154,6 +163,10 @@ func retainingApplicationRows(_ previous: [AppGroup], incoming: [AppGroup]) -> [
         guard grid.regions.contains(where: { $0.id == id }) else { return }
         gridRegionID = id
         UserDefaults.standard.set(id, forKey: "SeagreenGridRegionID")
+    }
+    func setPowerEstimateProfile(_ profile: PowerEstimateProfile) {
+        powerEstimateProfile = profile
+        UserDefaults.standard.set(profile.rawValue, forKey: "SeagreenPowerEstimateProfile")
     }
     func processKey(_ id: ProcessIdentity) -> String { "\(id.pid):\(id.started)" }
     private func wattsShare(cpu: Double?, totalCPU: Double, power: Double?) -> Double? {

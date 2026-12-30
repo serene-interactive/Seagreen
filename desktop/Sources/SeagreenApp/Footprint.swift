@@ -88,7 +88,7 @@ struct FootprintView: View {
             Text("Session energy is integrated from available power readings; carbon uses the grid region you choose. Estimates are labelled, never dressed up as measurements.").font(.system(size: 12)).foregroundStyle(Palette.muted)
         }
         HStack(alignment: .top, spacing: 14) {
-            MetricCard(label: "Session energy", value: model.sessionEnergyWh >= 1000 ? String(format: "%.2f", model.sessionEnergyWh / 1000) : String(format: "%.1f", model.sessionEnergyWh), unit: model.sessionEnergyWh >= 1000 ? "kWh" : "Wh", detail: model.sample?.power == nil ? "No live power reading" : "Since launch · \(durationText(model.sessionDuration))", icon: "bolt")
+            MetricCard(label: "Session energy", value: model.sessionEnergyWh >= 1000 ? String(format: "%.2f", model.sessionEnergyWh / 1000) : String(format: "%.1f", model.sessionEnergyWh), unit: model.sessionEnergyWh >= 1000 ? "kWh" : "Wh", detail: (model.sample?.power.map { $0.source == .estimate ? "Estimated" : "Measured" } ?? "No power reading") + " · since launch · \(durationText(model.sessionDuration))", icon: "bolt")
             MetricCard(label: "Carbon", value: model.sessionGrams >= 1000 ? String(format: "%.2f", model.sessionGrams / 1000) : String(format: "%.2f", model.sessionGrams), unit: model.sessionGrams >= 1000 ? "kg CO₂e" : "g CO₂e", detail: "\(region.name) · \(String(format: "%.0f", region.gco2Kwh)) g/kWh", icon: "globe.americas")
             MetricCard(label: "Grid intensity", value: String(format: "%.0f", region.gco2Kwh), unit: "g CO₂e/kWh", detail: "\(region.year.map { "\($0) · " } ?? "")\(source?.label ?? region.source)", icon: "chart.line.uptrend.xyaxis")
         }
@@ -114,6 +114,16 @@ struct FootprintView: View {
                 Button("Open data source") { NSWorkspace.shared.open(url) }.buttonStyle(SecondaryButton())
             }
             Text("Source-dated intensity; values are not real-time grid telemetry. Pick your U.S. eGRID subregion for a sharper number than the national average.").font(.system(size: 11)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        Panel(title: "Power estimate fallback") {
+            HStack {
+                Text("When no measured source answers, estimate CPU package power from CPU load using the same model as the Windows dashboard.").font(.system(size: 12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Picker("Power estimate", selection: Binding(get: { model.powerEstimateProfile }, set: { model.setPowerEstimateProfile($0) })) {
+                    ForEach(PowerEstimateProfile.allCases) { Text($0.label).tag($0) }
+                }.labelsHidden().frame(width: 250)
+            }
+            Text("Measured battery or powermetrics readings always win. Estimated values are labelled and excluded from comparisons against measured sources.").font(.system(size: 11)).foregroundStyle(Palette.muted)
         }
         Panel(title: "Eco-equivalents") {
             Text("Illustrative comparisons, with assumptions stated.").font(.system(size: 11)).foregroundStyle(Palette.muted)
